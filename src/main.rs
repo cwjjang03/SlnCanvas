@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod ask;
 mod desktop;
@@ -231,6 +231,48 @@ enum Ui {
     Theme(Theme),
     Eval(String),
     Quit,
+}
+
+// On hosted CI a desktop session for WebView2 is not always available.
+// The test binary serves the same embedded assets and backend over private pipes.
+#[cfg(test)]
+#[test]
+#[ignore = "launched by the headless Playwright suite"]
+fn playwright_bridge() -> Result<()> {
+    use base64::prelude::*;
+    use std::io::{self, BufRead, Write};
+    let backend = Backend::default();
+    let solution = env::var_os("SLNCANVAS_QA_SOLUTION").context("QA fixture required")?;
+    let mut stdout = io::stdout().lock();
+    for line in io::stdin().lock().lines() {
+        let message: Message = serde_json::from_str(&line?)?;
+        let result = match message.cmd.as_str() {
+            "startup" => Ok(json!(PathBuf::from(&solution))),
+            "asset" => {
+                let response = assets(message.args.as_str().context("Expected asset path")?);
+                let headers = response
+                    .headers()
+                    .iter()
+                    .filter_map(|(key, value)| Some((key.as_str(), value.to_str().ok()?)))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                Ok(
+                    json!({"headers":headers,"status":response.status().as_u16(),
+                    "data":BASE64_STANDARD.encode(response.body())}),
+                )
+            }
+            "pick" | "desktop" | "ide" | "saveAsset" | "export" | "importNotes" => {
+                bail!("Unexpected native dialog or launch during headless test")
+            }
+            cmd => backend.handle(cmd, message.args),
+        };
+        let response = match result {
+            Ok(value) => json!({"id":message.id,"result":value}),
+            Err(e) => json!({"id":message.id,"error":format!("{e:#}")}),
+        };
+        writeln!(stdout, "SLN_REPLY {response}")?;
+        stdout.flush()?;
+    }
+    Ok(())
 }
 
 fn launch() -> Result<()> {

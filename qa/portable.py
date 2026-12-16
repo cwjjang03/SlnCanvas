@@ -26,7 +26,9 @@ def export(p):
     for ext in ('svg','png'):
         p.evaluate("x=>delete saves[x]",ext)
         q('#toolBody button').filter(has_text=ext.upper()).click()
-        p.wait_for_function("x=>!!saves[x]",arg=ext,timeout=4000)
+        for _ in range(100):
+            if p.evaluate("x=>!!saves[x]",ext):break
+            p.wait_for_timeout(80)
         assert p.evaluate("x=>x==='png'?saves.png.startsWith('iVBOR'):saves.svg.includes('<svg')",ext)
     q('#dismiss').click()
 

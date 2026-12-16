@@ -1,12 +1,72 @@
 from pathlib import Path
+from urllib.parse import urlparse
+import base64
 import os,sys,time,subprocess,urllib.request,socket,shutil,json,contextlib
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 root=Path(__file__).resolve().parents[1]
 qa=root/'qa'
 tmp=qa/'tmp'
 tmp.mkdir(exist_ok=True)
+
+@contextlib.contextmanager
+def headless(solution, bridge):
+    """Use the real Rust test binary with a headless browser on hosted Windows."""
+    env=dict(os.environ, SLNCANVAS_QA_SOLUTION=str(Path(solution).resolve()))
+    cmd=[bridge, '--ignored', '--exact', 'playwright_bridge', '--nocapture', '--test-threads=1']
+    with subprocess.Popen(cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+        def request(raw):
+            proc.stdin.write(raw.encode('utf-8')+b'\n')
+            proc.stdin.flush()
+            for line in proc.stdout:
+                if b'SLN_REPLY ' in line:
+                    return json.loads(line.split(b'SLN_REPLY ',1)[1])
+            raise RuntimeError('Rust bridge stopped before sending a response')
+
+        def serve(route):
+            url=urlparse(route.request.url)
+            if url.hostname!='slngraph.localhost':
+                return route.abort()
+            response=request(json.dumps(dict(id=0, cmd='asset', args=url.path)))['result']
+            route.fulfill(status=response['status'],headers=response['headers'],
+                          body=base64.b64decode(response['data']))
+
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(channel=os.getenv('SLNCANVAS_QA_CHANNEL'),headless=True)
+                page=browser.new_page(viewport=dict(width=1500,height=930))
+                page.on('pageerror',lambda e:print('error',e))
+                page.set_default_timeout(12000)
+                page.route('**/*',serve)
+                page.expose_function('slnRequest',request)
+                page.add_init_script("""
+                    window.chrome = window.chrome || {};
+                    window.chrome.webview = {postMessage: raw => {
+                        if (JSON.parse(raw).id) window.slnRequest(raw).then(r=>window.receive(r));
+                    }};
+                    window.ipc = {postMessage: raw => window.chrome.webview.postMessage(raw)};
+                """)
+                page.goto('https://slngraph.localhost/')
+                expect(page.locator('#diagnostics')).to_contain_text('✓',timeout=12000)
+                print('Headless Chromium with embedded Windows assets and Rust backend')
+                yield page
+                browser.close()
+        finally:
+            proc.stdin.close()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        if proc.returncode:
+            raise RuntimeError(f'Rust bridge exited with {proc.returncode}')
+
 @contextlib.contextmanager
 def app(solution=None,exe=None):
+    if not exe and solution and os.environ.get('SLNCANVAS_QA_BRIDGE'):
+        with headless(solution,os.environ['SLNCANVAS_QA_BRIDGE']) as page:
+            yield page
+        return
     with socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]

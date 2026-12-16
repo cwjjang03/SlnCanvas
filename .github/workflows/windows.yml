@@ -30,22 +30,19 @@ jobs:
       - run: npm ci
       - run: python -m pip install playwright
       - run: ./tools/release.ps1 -Public
-      - name: Ensure the Windows runner has WebView2
+      - name: Exercise the embedded UI and Rust backend in headless Chromium
         shell: pwsh
         run: |
-          $runtime = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-          $versions = Get-ItemPropertyValue -LiteralPath "HKLM:\SOFTWARE\WOW6432Node\$runtime","HKCU:\SOFTWARE\$runtime" -Name pv -ErrorAction SilentlyContinue
-          if (!($versions | Where-Object { $_ -and $_ -ne '0.0.0.0' })) {
-            $installer = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
-            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
-            $signature = Get-AuthenticodeSignature -LiteralPath $installer
-            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation,') { throw 'Unexpected WebView2 installer signature' }
-            $process = Start-Process -FilePath $installer -ArgumentList '/silent','/install' -Wait -PassThru -WindowStyle Hidden
-            if ($process.ExitCode) { throw "WebView2 setup failed ($($process.ExitCode))" }
-          }
-      - name: Exercise Windows WebView2
-        shell: pwsh
-        run: |
+          $env:PLAYWRIGHT_BROWSERS_PATH=Join-Path $env:RUNNER_TEMP 'playwright'
+          python -m playwright install --only-shell chromium
+          if ($LASTEXITCODE) { throw 'Unable to install headless Chromium' }
+          $env:CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$env:USERPROFILE=/user"+[char]31+"--remap-path-prefix=$(Get-Location)=/src"
+          $env:CFLAGS='/DNDEBUG'
+          $built = cargo test --release --locked --bin SlnCanvas --no-run --message-format=json
+          if ($LASTEXITCODE) {throw 'Building test bridge failed'}
+          $test = $built | ConvertFrom-Json | Where-Object { $_.executable -and $_.profile.test } | Select-Object -Last 1
+          Copy-Item -LiteralPath $test.executable -Destination target/release/SlnCanvasQA.exe -Force
+          $env:SLNCANVAS_QA_BRIDGE=(Resolve-Path target/release/SlnCanvasQA.exe).Path
           $env:PYTHONUTF8='1'
           $env:LOCALAPPDATA=(New-Item -ItemType Directory -Force qa/tmp/profile).FullName
           foreach ($name in @('smoke','layout','features','portable','local_ai')){
