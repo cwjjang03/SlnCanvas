@@ -1,0 +1,33 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Api", "Api\Orbit.Api.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E850}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Worker", "Worker\Orbit.Worker.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E851}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Core", "Core\Orbit.Core.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E852}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Data", "Data\Orbit.Data.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E853}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Messaging", "Messaging\Orbit.Messaging.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E854}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbit.Shared", "Shared\Orbit.Shared.csproj", "{08AFAAAD-99C5-4439-8DE1-13EB3F76E855}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E850}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E850}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E851}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E851}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E852}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E852}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E853}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E853}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E854}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E854}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E855}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {08AFAAAD-99C5-4439-8DE1-13EB3F76E855}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    EndGlobalSection
+EndGlobal

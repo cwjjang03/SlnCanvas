@@ -1,0 +1,416 @@
+/* App surfaces and miniature previews use the same swatches. */
+:root,
+[data-theme] {
+  color-scheme: dark;
+  --bg: #181819;
+  --side: #202021;
+  --bar: #252526;
+  --surface: #2a2a2c;
+  --raised: #38383a;
+  --line: #38383b;
+  --outline: #57575b;
+  --muted: #aaa9af;
+  --subtle: #ceccd2;
+  --text: #eeedef;
+  --primary: #eac28b;
+  --onPrimary: #2f2114;
+  --detail: #bdb2ef;
+  --secondary: #81cdb9;
+  --warm: #efaa86;
+  --soft: color-mix(in srgb, var(--primary) 14%, var(--bg));
+  --tintDetail: color-mix(in srgb, var(--detail) 15%, var(--bg));
+  --tintSecondary: color-mix(in srgb, var(--secondary) 14%, var(--bg));
+  --tintWarm: color-mix(in srgb, var(--warm) 14%, var(--bg));
+}
+[data-theme='mocha'] {
+  --bg: #1d1615;
+  --side: #281f1c;
+  --bar: #302522;
+  --surface: #342823;
+  --raised: #493732;
+  --line: #493832;
+  --outline: #74574a;
+  --muted: #bca59a;
+  --subtle: #e0cab9;
+  --text: #f6e7d7;
+  --primary: #ffa57e;
+  --onPrimary: #371d14;
+  --detail: #e1c68a;
+  --secondary: #dca6c5;
+  --warm: #a8c998;
+}
+[data-theme='forest'] {
+  --bg: #101a17;
+  --side: #172320;
+  --bar: #1b2a25;
+  --surface: #20322b;
+  --raised: #2e443a;
+  --line: #30443b;
+  --outline: #507161;
+  --muted: #9fb4a7;
+  --subtle: #c1d6c7;
+  --text: #e1efe2;
+  --primary: #9ddb9b;
+  --onPrimary: #172a1e;
+  --detail: #73d0be;
+  --secondary: #deb0c8;
+  --warm: #e6c287;
+}
+[data-theme='paper'] {
+  color-scheme: light;
+  --bg: #f3f1eb;
+  --side: #faf9f5;
+  --bar: #fffefa;
+  --surface: #fffefa;
+  --raised: #e7e3db;
+  --line: #dcd8ce;
+  --outline: #aba496;
+  --muted: #706b61;
+  --subtle: #4e4b45;
+  --text: #292821;
+  --primary: #8f4224;
+  --onPrimary: #fffaf4;
+  --detail: #644d93;
+  --secondary: #216951;
+  --warm: #825609;
+}
+#themeOptions[aria-expanded='true'] {
+  color: var(--primary);
+  background: var(--soft);
+}
+#themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 10px 0 17px;
+}
+#themes button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bar);
+  justify-content: flex-start;
+  height: 42px;
+  font-size: 12px;
+  gap: 9px;
+  padding: 0 9px;
+  color: var(--text);
+}
+#themes button:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+}
+#themes [aria-pressed='true'] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+#themes [aria-pressed='true']::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 700;
+}
+.mini {
+  display: grid;
+  gap: 3px;
+  background: var(--bg);
+  padding: 5px;
+  width: 33px;
+  border-radius: 4px;
+}
+.mini i {
+  height: 3px;
+  border-radius: 1px;
+  background: var(--primary);
+  width: 72%;
+}
+.mini i:nth-child(2) {
+  background: var(--detail);
+  width: 85%;
+  margin-left: 15%;
+}
+.mini i:last-child {
+  background: var(--warm);
+  width: 47%;
+  margin-left: 15%;
+}
+#fontPanel {
+  z-index: 50;
+  border-color: var(--outline);
+}
+#fontSizing label {
+  margin-right: 8px;
+}
+#semanticToggle {
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+#semanticToggle input {
+  height: 15px;
+  width: 15px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+#fontSample {
+  font-size: min(var(--editor-size), 16px);
+  color: var(--punctuation);
+  overflow: auto;
+}
+#fontSample b {
+  font-weight: 400;
+  color: var(--type);
+}
+#fontSample span {
+  color: var(--keyword);
+}
+#fontSample em {
+  font-style: normal;
+  color: var(--function);
+}
+#fontSample small {
+  font-size: inherit;
+  color: var(--comment);
+}
+#fontSample u {
+  color: var(--field);
+  text-decoration: none;
+}
+#fontSample i {
+  color: var(--parameter);
+  font-style: normal;
+}
+#fontSample[data-distinct='true'] i {
+  color: var(--symbol0);
+}
+@media (max-width: 1050px) {
+  #themeOptions {
+    font-size: 0;
+    gap: 0;
+    padding: 0 6px;
+  }
+  #fontPanel {
+    top: 46px;
+  }
+}
+
+/* Rider's Visual Assist Dark scheme assigns the same colour to several
+   distinct identifier roles. Per-name colours are an independent opt-in. */
+[data-palette] {
+  color-scheme: dark;
+  --page: #1e1e1e;
+  --fg: #dcdcdc;
+  --gutter: #2b91af;
+  --current: #0f0f0f;
+  --selection: #245b82;
+  --operator: var(--fg);
+  --punctuation: #b4b4b4;
+  --keyword: #569cd6;
+  --function: #ff8000;
+  --field: #bdb76b;
+  --property: var(--field);
+  --local: var(--field);
+  --parameter: var(--field);
+  --variable: var(--field);
+  --type: #ffd700;
+  --namespace: #b8d7a3;
+  --interface: var(--namespace);
+  --enumerator: #b9771e;
+  --macro: #bd63c5;
+  --directive: var(--keyword);
+  --specifier: var(--enumerator);
+  --comment: #57a64a;
+  --docTag: #a3a3a3;
+  --string: #d69d85;
+  --escape: #e07a00;
+  --number: #b5cea8;
+  --symbol0: #e39fd8;
+  --symbol1: #7edfc9;
+  --symbol2: #facf73;
+  --symbol3: #e39480;
+  --symbol4: #c8a4f6;
+  --symbol5: #a2d778;
+  --symbol6: #8ecbf2;
+  --symbol7: #fab495;
+  --jump: color-mix(in srgb, var(--type) 8%, var(--page));
+  --jumpToken: color-mix(in srgb, var(--type) 13%, transparent);
+}
+[data-palette='mocha'] {
+  --page: #241b19;
+  --fg: #f6e6da;
+  --gutter: #a88b7b;
+  --current: #302321;
+  --selection: #6c4938;
+  --punctuation: #c6ac9d;
+  --keyword: #e89aba;
+  --function: #ffad72;
+  --field: #e1c889;
+  --property: #e7bc98;
+  --local: #efcbba;
+  --parameter: #c6d79e;
+  --type: #f5d58d;
+  --namespace: #94c9a9;
+  --enumerator: #e4bb88;
+  --macro: #d4a4ef;
+  --comment: #b09781;
+  --string: #aecb89;
+  --escape: #f4c465;
+  --number: #d8adfa;
+}
+[data-palette='forest'] {
+  --page: #14201c;
+  --fg: #deeadf;
+  --gutter: #82a293;
+  --current: #20352b;
+  --selection: #345e50;
+  --punctuation: #a2b6ac;
+  --keyword: #daa4cd;
+  --function: #e8cf85;
+  --field: #86d2bd;
+  --property: #81dcc1;
+  --local: #dce6b5;
+  --parameter: #eba990;
+  --type: #99da8b;
+  --namespace: #b6d9a1;
+  --enumerator: #edb47d;
+  --macro: #ef9692;
+  --comment: #849d86;
+  --string: #dbbd8a;
+  --escape: #f2a782;
+  --number: #cdb1ff;
+}
+[data-palette='paper'] {
+  color-scheme: light;
+  --page: #fffdf7;
+  --fg: #39342e;
+  --gutter: #81796c;
+  --current: #f4efe4;
+  --selection: #e5d6ba;
+  --operator: #645343;
+  --punctuation: #6f6558;
+  --keyword: #913563;
+  --function: #a03e16;
+  --field: #705210;
+  --property: #7b4f20;
+  --local: #443b35;
+  --parameter: #366364;
+  --type: #156455;
+  --namespace: #6b5b15;
+  --enumerator: #8f490c;
+  --macro: #7551a4;
+  --comment: #607455;
+  --docTag: #7e6f62;
+  --string: #49702c;
+  --escape: #994913;
+  --number: #713e8e;
+  --symbol0: #94205a;
+  --symbol1: #236864;
+  --symbol2: #815c04;
+  --symbol3: #993e2b;
+  --symbol4: #75409b;
+  --symbol5: #476c28;
+  --symbol6: #365e9e;
+  --symbol7: #924b13;
+}
+[data-palette='assist'],
+[data-palette='original'] {
+  --page: #131821;
+  --fg: #d6deee;
+  --gutter: #8191a7;
+  --current: #202735;
+  --selection: #354766;
+  --keyword: #69baf5;
+  --type: #f5df83;
+  --function: #ffab68;
+  --field: #e1e5ea;
+  --macro: #dbac65;
+  --string: #e4a486;
+  --comment: #79b26b;
+  --punctuation: #cbd4de;
+}
+[data-palette='original'] {
+  --keyword: #c6a2ff;
+  --type: #76dec4;
+  --function: #86b9ff;
+  --comment: #8191a7;
+}
+#editor .rd-token,
+#editor .rd-token * {
+  color: var(--ink) !important;
+}
+#editor [data-rd='specifier'] {
+  font-style: italic;
+}
+#editor .cm-content {
+  caret-color: var(--fg);
+}
+#editor .cm-cursor {
+  border-color: var(--fg);
+}
+#editor .cm-editor .cm-selectionBackground {
+  background: var(--selection) !important;
+}
+#editor .cm-matchingBracket {
+  background: var(--selection);
+  outline: 1px solid var(--gutter);
+}
+#editor .cm-panels,
+#editor .cm-tooltip {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+#editor .cm-panels :is(input, button) {
+  background: var(--bg);
+  color: var(--text);
+  border-color: var(--line);
+}
+#editor .cm-foldPlaceholder {
+  color: var(--fg);
+  background: var(--selection);
+}
+#editor .cm-jumpLine {
+  box-shadow: inset 3px 0 var(--type);
+}
+#editor .cm-jumpToken {
+  box-shadow: 0 1px var(--type);
+}
+
+/* Theme the rendered SVG in place. Exported Mermaid stays portable. */
+#diagram .node[data-role] {
+  --tone: var(--subtle);
+}
+#diagram .node.selected {
+  --tone: var(--primary);
+}
+#diagram .node.caller {
+  --tone: var(--secondary);
+}
+#diagram .node.callee {
+  --tone: var(--detail);
+}
+#diagram .node.field {
+  --tone: var(--warm);
+}
+#diagram .node[data-role] rect.basic {
+  fill: var(--surface) !important;
+  stroke: var(--tone) !important;
+}
+#diagram .node[data-role] :is(text, tspan) {
+  fill: var(--tone) !important;
+}
+#diagram .node[data-role].picked rect.basic {
+  fill: var(--soft) !important;
+  stroke: var(--primary) !important;
+}
+#diagram .edgeLabel rect {
+  fill: var(--bg) !important;
+}
+#diagram .edgeLabel :is(text, tspan) {
+  fill: var(--muted) !important;
+}
+#diagram :is(.flowchart-link, .relation, .edgePaths path) {
+  stroke: var(--muted) !important;
+}
+#diagram marker path {
+  fill: var(--muted) !important;
+  stroke: var(--muted) !important;
+}

@@ -1,0 +1,353 @@
+#buffers:not([hidden]) {
+  display: flex;
+  overflow-x: auto;
+  background: var(--bg);
+  flex-shrink: 0;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line);
+}
+#buffers > div {
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--line);
+  border-top: 2px solid transparent;
+}
+#buffers > div.current {
+  border-top-color: var(--primary);
+  background: var(--bar);
+}
+#buffers button {
+  padding: 0 7px;
+  color: var(--muted);
+  height: 28px;
+  max-width: 185px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12px;
+}
+#buffers .current button,
+#buffers button:hover {
+  color: var(--text);
+}
+#diagnostics,
+#scopeSearch {
+  font: inherit;
+  font-size: 11px;
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  padding: 3px 5px;
+  max-width: 88px;
+  min-width: 0;
+  cursor: pointer;
+}
+#diagnostics.warn {
+  color: var(--warm);
+}
+#studio {
+  width: min(1050px, 94vw);
+  height: min(755px, 90vh);
+  max-width: 96vw;
+  padding: 0;
+  background: var(--bg);
+  box-shadow: 0 16px 65px #0007;
+}
+.toolFrame {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+}
+.toolFrame > section {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+#toolMenu {
+  padding: 16px 10px;
+  background: var(--side);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+#toolMenu button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  font-size: 13px;
+  padding: 0 12px;
+  height: 36px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+#toolMenu button:nth-child(5),
+#toolMenu button:nth-child(9) {
+  margin-top: 18px;
+}
+#toolMenu button.chosen {
+  background: var(--soft);
+  box-shadow: inset 3px 0 var(--primary);
+  color: var(--primary);
+}
+.toolTitle {
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  min-height: 52px;
+}
+#toolTitle {
+  user-select: text;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  max-height: 90px;
+  overflow: auto;
+}
+#toolBody {
+  padding: 16px 22px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+#toolBody h4 {
+  font-size: 14px;
+  margin: 17px 0 9px;
+}
+#toolBody .lead,
+#toolBody .muted {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0;
+}
+#toolBody .wide,
+#toolBody input {
+  height: 33px;
+  background: var(--side);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: var(--text);
+  max-width: 70%;
+  min-width: 80px;
+}
+#toolBody .wide {
+  margin-right: 8px;
+}
+#toolBody button.mini,
+.toolActions .primary {
+  display: inline-flex;
+  width: auto;
+  vertical-align: middle;
+  padding: 0 12px;
+  background: var(--surface);
+  height: 32px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--subtle);
+}
+#toolBody button.mini:hover,
+.toolActions .primary:hover {
+  background: var(--raised);
+}
+.toolActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 7px 0;
+}
+#toolBody .toolRow {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 7px 10px;
+  height: auto;
+  color: var(--subtle);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 13px;
+}
+#toolBody .toolRow:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+#toolBody .toolActions .toolRow {
+  flex: 1;
+  min-width: 120px;
+}
+#toolBody .subRow {
+  padding-left: 30px;
+  font: 12px var(--mono);
+  color: var(--secondary);
+}
+.diagramScroll {
+  overflow: auto;
+  max-height: 54vh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--side);
+  margin: 8px 0 18px;
+}
+.trail {
+  position: relative;
+  background-image: radial-gradient(var(--line) 0.9px, transparent 0.9px);
+  background-size: 16px 16px;
+}
+.trail > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+.trail .trailNode {
+  display: block;
+  position: absolute;
+  height: 60px;
+  width: 194px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--bar);
+  border: 1px solid var(--outline);
+  border-left: 3px solid var(--secondary);
+  border-radius: 7px;
+  box-shadow: 0 4px 10px #0001;
+}
+.trail .seed {
+  color: var(--primary);
+  border-left-color: var(--primary);
+  background: var(--surface);
+}
+.trail .lit,
+.trail button:focus-visible {
+  border-color: var(--primary);
+}
+.trailNode > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trailNode strong {
+  font-size: 13px;
+}
+.trailNode small,
+.hitReason {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+#askOutput .askHit {
+  height: auto;
+  text-align: left;
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.codeDiff,
+.noteCopy,
+#payload {
+  overflow: auto;
+  user-select: text;
+  background: var(--side);
+  padding: 10px 0;
+  font: 12px/1.65 var(--mono);
+  border-radius: 6px;
+}
+.noteCopy,
+#payload {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+}
+.codeDiff > div {
+  display: flex;
+  min-width: max-content;
+  white-space: pre;
+}
+.codeDiff small {
+  width: 45px;
+  margin-right: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.codeDiff code {
+  font: inherit;
+}
+.codeDiff .ins {
+  background: var(--tintSecondary);
+  color: var(--secondary);
+}
+.codeDiff .del {
+  background: color-mix(in srgb, #d87263 15%, var(--side));
+  color: var(--warm);
+}
+#request {
+  width: min(810px, 90vw);
+  max-width: none;
+  background: var(--bar);
+}
+#request pre {
+  max-height: 51vh;
+}
+#request button {
+  padding: 0 14px;
+}
+#studio :focus-visible,
+#request :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+@container (max-width:460px) {
+  #symbolBar .symbolPicker {
+    min-width: 45px;
+  }
+  #scopeSearch {
+    max-width: 62px;
+    padding: 3px 1px;
+  }
+  #symbolBar .symbolPicker kbd {
+    display: none;
+  }
+}
+@container (max-width:370px) {
+  #scopeSearch {
+    width: 42px;
+  }
+  #symbolBar #codexSearch {
+    font-size: 11px;
+    padding: 2px;
+  }
+  #symbolBar .symbolPicker i {
+    display: none;
+  }
+}
+@media (max-width: 1050px) {
+  .bar #tools i,
+  .bar #themeOptions i,
+  .bar .divider {
+    display: none;
+  }
+  .bar #tools,
+  .bar #themeOptions {
+    padding: 4px;
+  }
+  #recent {
+    min-width: 48px;
+  }
+  html[lang='en'] .bar #desktop i {
+    display: none;
+  }
+}
+@media (max-height: 625px) {
+  #toolMenu button {
+    height: 31px;
+  }
+  #toolMenu button:nth-child(5),
+  #toolMenu button:nth-child(9) {
+    margin-top: 7px;
+  }
+}

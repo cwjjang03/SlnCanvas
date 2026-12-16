@@ -1,0 +1,832 @@
+#maps {
+  --bground: var(--bg);
+  --border: var(--line);
+  --low: var(--muted);
+  --gold: var(--warm);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bground);
+  position: relative;
+  scroll-padding-top: 55px;
+}
+#maps[data-view='flowView'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#toMermaid,
+#toMaps {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+#toMermaid {
+  padding: 0 6px;
+}
+#toMaps {
+  background: var(--soft);
+  color: var(--primary);
+  height: 27px;
+}
+#graph #mapTabs button.active {
+  color: var(--primary);
+  background: var(--soft);
+}
+#mapGrow {
+  flex: 0;
+}
+#graph:has(#oldTabs[hidden]) .paneTitle > span.grow:last-of-type {
+  display: none;
+}
+#graph:has(#oldTabs[hidden]) #mapGrow {
+  flex: 1;
+}
+#maps button {
+  text-align: left;
+}
+#maps button:focus-visible,
+#maps select:focus-visible,
+#maps summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+#maps .mapSelectors,
+.mapBack,
+.mapHead,
+.outlineName,
+.outlineRow,
+.memberTop,
+.baseRow,
+.inspectMember,
+.wireTools,
+.mapZoom,
+.flowLegend,
+.flowTop,
+.usageFilters,
+.usageRow,
+.siteJump,
+.mapTypes .typeLink,
+.evidenceRow,
+.focusFolder,
+.folderEdge,
+.middleLane,
+.outlineGroup summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#maps .mapSelectors {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 15px;
+  background: var(--side);
+  border-bottom: 1px solid var(--border);
+  min-height: 50px;
+  flex: none;
+}
+.mapSelect,
+.mapBack,
+.projectCaption {
+  font: 12px var(--mono);
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.mapBack,
+.projectCaption {
+  max-width: 44%;
+  color: var(--primary);
+  justify-content: flex-start;
+  padding: 0 5px;
+}
+.mapBack svg,
+.inspectMember svg,
+.typeLink svg,
+.outlineName svg {
+  flex-shrink: 0;
+}
+.mapSelect {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 5px 9px;
+  border-radius: 6px;
+  height: 30px;
+  flex: 1;
+}
+.mapQuiet {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--low);
+  text-align: center;
+  padding: 40px 15px;
+}
+.outlineBody,
+.traceBody,
+.projectBody {
+  padding: 14px 16px 20px;
+}
+.outlineName,
+.memberMain,
+.siteJump,
+.evidenceRow,
+.typeLink {
+  width: 100%;
+  justify-content: flex-start;
+}
+.outlineName {
+  color: var(--primary);
+  font: 15px var(--mono);
+  padding: 0 5px;
+  height: 34px;
+}
+.outlineName small,
+.lineNo,
+.typeLink small,
+.evidenceRow small,
+.hintFoot,
+.mapCount,
+.mapHead span,
+.baseRow,
+.memberHint,
+.folderEdge small,
+.flowHelp,
+.branchHint {
+  font:
+    12px 'Segoe UI',
+    'Malgun Gothic',
+    sans-serif;
+  color: var(--low);
+}
+.outlineName small,
+.typeLink small,
+.folderEdge small {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.lineNo {
+  font: 11px var(--mono);
+  white-space: nowrap;
+  color: var(--muted);
+}
+.baseRow {
+  padding: 3px 0 11px 33px;
+  flex-wrap: wrap;
+}
+.baseLink,
+.baseRow code {
+  color: var(--secondary);
+  font: 12px var(--mono);
+  padding: 1px 4px;
+  height: auto;
+}
+.outlineGroup {
+  --accent: var(--gold);
+  padding-top: 7px;
+}
+.outlineGroup.methods {
+  --accent: var(--detail);
+  margin-top: 5px;
+}
+.outlineGroup summary {
+  cursor: pointer;
+  height: 34px;
+  padding: 0 8px;
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 5px;
+  font-size: 12.5px;
+}
+.outlineGroup summary::-webkit-details-marker {
+  display: none;
+}
+.outlineGroup:not([open]) summary > svg:first-child {
+  transform: rotate(-90deg);
+}
+.outlineGroup summary span {
+  font: 12px var(--mono);
+  opacity: 0.85;
+}
+.outlineRow,
+.usageRow {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  padding-right: 5px;
+  min-height: 56px;
+}
+.outlineRow {
+  margin-left: 13px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  color: var(--accent);
+}
+.outlineRow:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 11px;
+  border-bottom: 1px solid var(--outline);
+}
+.outlineRow:hover,
+.usageRow:hover {
+  background: var(--surface);
+}
+.outlineRow.selected,
+.usageRow:has(.currentLine),
+.evidenceRow.currentLine,
+.typeLink.currentLine {
+  background: var(--soft);
+  box-shadow: inset 2px 0 var(--primary);
+}
+.memberMain,
+.siteJump {
+  min-width: 0;
+  flex: 1;
+  height: auto;
+  padding: 9px;
+  display: block;
+}
+.memberTop {
+  font: 13.5px var(--mono);
+  color: var(--accent);
+}
+.memberTop b {
+  font-weight: 500;
+}
+.memberTop code {
+  color: var(--muted);
+  font: 11.5px var(--mono);
+  flex-shrink: 1.8;
+}
+.visMode {
+  font-size: 13px;
+}
+.memberHint {
+  display: block;
+  margin: 4px 0 0 16px;
+  font-size: 11.5px;
+}
+.inspectMember {
+  height: 27px;
+  font-size: 11.5px;
+  flex: none;
+  gap: 4px;
+  padding: 0 8px;
+  color: var(--subtle);
+  background: var(--raised);
+}
+.outlineRow:hover .inspectMember,
+.inspectMember:hover,
+.outlineRow.selected .inspectMember {
+  color: var(--primary);
+}
+.hintFoot {
+  font-size: 11px;
+  line-height: 1.6;
+  padding: 13px 6px;
+}
+.mapHead {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 3px 0 11px;
+  line-height: 1.5;
+}
+.mapHead strong {
+  font: 15px var(--mono);
+  color: var(--detail);
+  overflow-wrap: anywhere;
+}
+.mapHead span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.usageFilters {
+  gap: 4px;
+  margin: 8px 0 10px;
+  flex-wrap: wrap;
+}
+.usageFilters button {
+  font-size: 12px;
+  background: var(--surface);
+  height: 28px;
+}
+.usageFilters [aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--primary);
+}
+.usageRow .siteJump {
+  display: flex;
+  padding: 14px 7px;
+  gap: 10px;
+}
+.op {
+  color: var(--detail);
+  font-size: 11.5px;
+  min-width: 37px;
+}
+[data-op*='쓰기'] .op {
+  color: var(--gold);
+}
+[data-op='읽기'] .op {
+  color: var(--primary);
+}
+.siteText {
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.siteText code {
+  display: block;
+  font: 13px var(--mono);
+  margin-top: 6px;
+  color: var(--text);
+}
+.dependencyMap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(134px, 0.93fr) minmax(0, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.folderLane {
+  min-width: 0;
+}
+.folderLane h4 {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--subtle);
+  margin: 6px 0 11px;
+}
+.folderLane .mapQuiet {
+  padding: 10px;
+}
+.folderEdge {
+  height: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: 5px;
+  font: 12px var(--mono);
+  color: var(--detail);
+}
+.folderLane:last-child .folderEdge {
+  color: var(--secondary);
+}
+.folderEdge.active,
+.folderEdge:hover {
+  border-color: var(--primary);
+  background: var(--soft);
+  color: var(--primary) !important;
+}
+.middleLane {
+  justify-content: center;
+  position: sticky;
+  top: 60px;
+  align-self: start;
+  min-height: 190px;
+  gap: 2px;
+}
+.focusFolder {
+  flex: 1;
+  flex-direction: column;
+  background: var(--soft);
+  border: 1px solid var(--primary);
+  min-height: 123px;
+  gap: 5px;
+  padding: 9px 4px;
+  color: var(--primary);
+}
+.focusFolder b {
+  width: 100%;
+  text-align: center;
+  font: 14px var(--mono);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.focusFolder .mapCount {
+  font-size: 11px;
+  color: var(--primary);
+}
+.arrowIn,
+.arrowOut {
+  font-size: 20px;
+  color: var(--detail);
+}
+.arrowOut {
+  color: var(--secondary);
+}
+.mapTypes,
+.evidencePanel {
+  border-top: 1px solid var(--border);
+  padding: 10px 0 0;
+}
+.typeLink,
+.evidenceRow {
+  font-size: 12px;
+  padding: 6px 8px;
+  gap: 7px;
+  border-radius: 3px;
+  border-bottom: 1px solid var(--raised);
+  height: 37px;
+}
+.typeLink code,
+.evidenceRow code {
+  font: 12.5px var(--mono);
+  color: var(--detail);
+}
+.evidencePanel {
+  max-height: 330px;
+  overflow: auto;
+}
+.evidenceRow small {
+  flex: 1;
+}
+.evidenceRow code {
+  max-width: 50%;
+}
+.evidencePanel strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.memberTop b,
+.memberHint,
+.memberTop code,
+.siteText code,
+.outlineName b,
+.typeLink code,
+.evidenceRow code,
+.evidenceRow small,
+.folderEdge span,
+.flowBlock code,
+.flowExplain,
+.branchHint,
+.evidencePanel strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.blueprintHost {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.wireTools,
+.flowLegend {
+  padding: 7px 14px;
+  gap: 8px;
+  background: var(--side);
+  min-height: 41px;
+  flex: none;
+  box-sizing: border-box;
+}
+.wireTools {
+  border-bottom: 1px solid var(--line);
+}
+.flowLegend {
+  border-top: 1px solid var(--line);
+}
+.flowHelp {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wireTools .mapSelect {
+  height: 27px;
+  font-size: 11.5px;
+  max-width: 245px;
+}
+.resetPath {
+  font-size: 11.5px;
+  color: var(--primary);
+  height: 27px;
+  padding: 0 7px;
+  gap: 4px;
+}
+.branchHint {
+  font-size: 11.5px;
+}
+.mapZoom {
+  gap: 1px;
+  flex: none;
+  background: var(--raised);
+  border-radius: 6px;
+}
+.mapZoom .icon {
+  height: 26px;
+  width: 26px;
+}
+.zoomPct {
+  height: 26px;
+  width: 49px;
+  font-size: 12px;
+}
+.wiresStage {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  cursor: grab;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--line) 0.9px, transparent 1px);
+  background-size: 20px 20px;
+  touch-action: none;
+}
+.wiresStage:active {
+  cursor: grabbing;
+}
+.wiresWorld {
+  position: absolute;
+  transform-origin: 0 0;
+  left: 0;
+  top: 0;
+}
+.wireLines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.wiresWorld .flowBlock {
+  --t: var(--muted);
+  --top: var(--raised);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  position: absolute;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1.3px solid color-mix(in srgb, var(--t) 62%, var(--raised));
+  box-shadow: 0 3px 9px #0308155c;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: var(--t);
+}
+.flowBlock.mint {
+  --t: var(--primary);
+  --top: var(--soft);
+}
+.flowBlock.gold {
+  --t: var(--warm);
+  --top: var(--tintWarm);
+}
+.flowBlock.purple {
+  --t: var(--secondary);
+  --top: var(--tintSecondary);
+}
+.flowBlock.blue {
+  --t: var(--detail);
+  --top: var(--tintDetail);
+}
+.wiresWorld .flowBlock.currentLine,
+.wiresWorld .flowBlock:hover {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  background: var(--soft);
+}
+.flowTop {
+  padding: 0 10px;
+  height: 25px;
+  color: var(--t);
+  background: var(--top);
+  gap: 6px;
+  font-size: 12px;
+}
+.flowTop small {
+  font: 11.5px var(--mono);
+}
+.flowBlock code {
+  font: 13.5px var(--mono);
+  color: var(--text);
+  margin: 6px 10px 3px;
+}
+.flowExplain {
+  font:
+    11.5px 'Segoe UI',
+    'Malgun Gothic',
+    sans-serif;
+  color: var(--muted);
+  margin: 0 10px;
+}
+.wiresWorld .wireLabel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.wiresWorld button.wireLabel:hover,
+.wireLabel[aria-pressed='true'] {
+  background: var(--raised);
+  outline: 1.5px solid currentColor;
+}
+.offPath {
+  opacity: 0.29;
+}
+.offPath:is(button):hover {
+  opacity: 0.9;
+}
+.wireLines .pathLit polyline {
+  stroke-width: 3;
+}
+.wiresWorld .wireRead {
+  background: var(--tintDetail);
+  border-color: var(--detail);
+}
+.layoutFallback {
+  overflow: auto;
+}
+@container (max-width:635px) {
+  #graph #mapTabs i,
+  #toMermaid i {
+    display: none;
+  }
+  #graph #mapTabs button {
+    font-size: 11.5px;
+    padding: 0 7px;
+  }
+  .outlineBody,
+  .traceBody,
+  .projectBody {
+    padding: 10px;
+  }
+}
+@container (max-width:460px) {
+  #graph #mapTabs button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  #graph #toMermaid {
+    padding: 0 2px;
+    font-size: 11px;
+  }
+  #maps .mapSelectors,
+  .wireTools,
+  .flowLegend {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .mapBack {
+    max-width: 38%;
+    font-size: 11px;
+  }
+  .flowHelp,
+  .inspectMember svg,
+  .outlineRow .lineNo,
+  .typeLink small,
+  .arrowIn,
+  .arrowOut,
+  .outlineName small {
+    display: none;
+  }
+  .dependencyMap {
+    grid-template-columns: minmax(0, 1fr) minmax(80px, 0.8fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+  .focusFolder b,
+  .folderEdge {
+    font-size: 11px;
+  }
+  .folderEdge {
+    padding: 0 5px;
+  }
+  .outlineRow {
+    margin-left: 3px;
+    padding-left: 4px;
+  }
+  .usageRow .siteJump {
+    padding-left: 0;
+    gap: 2px;
+  }
+  .inspectMember {
+    padding: 0 5px;
+  }
+  .mapZoom .icon {
+    width: 22px;
+  }
+  .op {
+    font-size: 10.5px;
+  }
+  .usageFilters {
+    gap: 3px;
+  }
+  .usageFilters button {
+    padding: 0 6px;
+  }
+}
+@container (max-width:390px) {
+  #graph #mapTabs button {
+    font-size: 10.5px;
+    padding: 0 3px;
+  }
+  #graph #mapTabs {
+    gap: 0;
+    padding: 2px;
+  }
+  #graph #toMermaid {
+    font-size: 0;
+    gap: 0;
+  }
+  #toMermaid i {
+    display: flex;
+  }
+  #graph #symbolBar #indexCount {
+    display: none;
+  }
+}
+.memberHint[data-inferred]:before {
+  content: '≈ ';
+  color: var(--detail);
+  font: 13px var(--mono);
+}
+.wiresWorld .compactBlock .flowTop {
+  height: 100%;
+}
+.compactBlock .flowTop code {
+  margin: 0 4px;
+  font-size: 15px;
+}
+.wiresWorld .flowBlock code {
+  font-size: 15px;
+}
+.wiresWorld .flowBlock .flowExplain {
+  font-size: 13px;
+}
+.wiresWorld .flowTop,
+.wiresWorld .wireLabel {
+  font-size: 13px;
+}
+.wiresWorld .flowTop small {
+  font-size: 12px;
+}
+.wireTools .mapSelect {
+  max-width: 220px;
+}
+#pathSelect {
+  flex: 1.15;
+}
+@container (max-width:530px) {
+  .flowHelp {
+    display: none;
+  }
+  .wireTools .icon {
+    width: 22px;
+  }
+  .wireTools .mapSelect {
+    padding: 3px 4px;
+  }
+}
+@container (max-width:370px) {
+  .wireTools {
+    gap: 2px;
+  }
+  .wireTools .resetPath {
+    padding: 0 2px;
+  }
+}
+.wireTools .mapSelect {
+  max-width: none;
+}
+.wireTools #wireSelect:only-of-type {
+  max-width: 340px;
+}
+.wireTools #wireSelect {
+  flex: 1.05;
+}
+.wireTools #pathSelect {
+  flex: 1.1;
+}
+.wireTools .resetPath {
+  margin-left: auto;
+}
+#maps .flowBlock.currentLine {
+  box-shadow: 0 0 10px #6de6be26;
+}
+@container (max-width:390px) {
+  #maps .flowTop {
+    font-size: 14px;
+  }
+  .wiresWorld .flowBlock code {
+    font-size: 16px;
+  }
+}

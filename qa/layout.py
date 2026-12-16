@@ -1,0 +1,21 @@
+from probe import app,root,tmp
+from playwright.sync_api import expect
+with app(root/'example/Orbit.sln') as p:
+    if p.locator('#toMermaid').is_visible():p.locator('#toMermaid').click()
+    p.set_viewport_size({'width':900,'height':600})
+    p.locator('#filter').fill('OrderService.cs')
+    p.locator('.file').first.click()
+    p.locator('#clear').click()
+    expect(p.locator('[data-symbol=PlaceAsync]')).to_be_visible()
+    p.screenshot(path=str(tmp/'small.png'))
+    print(p.evaluate("[...document.querySelectorAll('.bar,.paneTitle,#symbolBar')].map(e=>[e.clientWidth,e.scrollWidth])"))
+    assert p.evaluate("[...document.querySelectorAll('.bar,.paneTitle,#symbolBar')].every(e=>e.clientWidth>=e.scrollWidth-1)")
+    p.locator('#source').click()
+    p.locator('#orient').click()
+    p.locator('#visual').click()
+    expect(p.locator('.mainType')).to_be_visible()
+    p.locator('#expandGraph').click()
+    expect(p.locator('#code')).to_be_hidden()
+    p.locator('#expandGraph').click()
+    expect(p.locator('#code')).to_be_visible()
+    print('PASS small viewport and graph controls')

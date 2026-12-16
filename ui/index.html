@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SlnCanvas</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/app.css" />
+    <script defer src="/mermaid.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand"><img src="/mark.svg" width="31" height="31" alt="" />SlnCanvas</div>
+      <span class="divider"></span>
+      <button id="recent" title="최근 솔루션">
+        <i data-i="solution"></i><b id="sln">솔루션 선택</b><i data-i="down"></i>
+      </button>
+      <button id="refresh" class="icon" title="솔루션 다시 읽기 (Ctrl+R)"><i data-i="refresh"></i></button>
+      <span class="grow"></span>
+      <button id="tools" class="outline" title="분석 도구 (Ctrl+J)"><i data-i="layers"></i>도구</button>
+      <button id="themeOptions" aria-expanded="false" aria-controls="fontPanel" title="테마 및 코드 설정">
+        <i data-i="palette"></i>테마
+      </button>
+      <button
+        id="desktop"
+        class="outline"
+        title="파일·줄·심볼 위치를 복사하고 Codex Desktop에서 열기 (Ctrl+L)"
+      >
+        <i data-i="bot"></i>Codex Desktop<i data-i="launch"></i>
+      </button>
+      <button id="unshare" class="icon" hidden title="공유 위치 지우기"><i data-i="x"></i></button>
+      <button id="open" class="outline" title="솔루션 열기 (Ctrl+O)"><i data-i="open"></i>솔루션 열기</button>
+      <button id="save" class="primary" title="현재 파일 저장 (Ctrl+S)" disabled>
+        <i data-i="save"></i>저장 <kbd>Ctrl S</kbd>
+      </button>
+      <div id="recentList" hidden class="popover"></div>
+    </header>
+    <main>
+      <aside id="explorer">
+        <div class="paneTitle">
+          <b>솔루션 탐색기</b><span class="grow"></span
+          ><button id="collapse" class="icon" title="모두 접기"><i data-i="fold"></i></button
+          ><button class="icon" id="closeTree" title="탐색기 숨기기 (Ctrl+B)"><i data-i="panel"></i></button>
+        </div>
+        <label id="searchBox"
+          ><i data-i="search"></i
+          ><input id="filter" placeholder="프로젝트, 파일 검색" spellcheck="false" /><kbd>Ctrl P</kbd
+          ><button id="clear" class="icon" hidden title="검색 지우기"><i data-i="x"></i></button
+        ></label>
+        <div id="tree"></div>
+        <div class="explorerBottom">
+          <i data-i="box"></i><span id="projectCount"></span><span class="grow"></span><i data-i="link"></i
+          ><span id="edgeCount"></span>
+        </div>
+      </aside>
+      <section id="code">
+        <div class="paneTitle">
+          <button id="restore" class="icon" hidden title="분할 보기"><i data-i="shrink"></i></button>
+          <div id="tab">
+            <span class="fileIcon" id="langIcon">C#</span><b id="file">파일 선택</b
+            ><span id="dirty" hidden></span>
+          </div>
+          <span class="grow"></span>
+          <button id="fontOptions" aria-expanded="false" aria-controls="fontPanel" title="코드 글꼴 및 색상">
+            Aa</button
+          ><button class="icon" id="copyCode" title="코드 복사"><i data-i="copy"></i></button>
+          <button class="icon" id="expandCode" title="편집기 크게 보기"><i data-i="expand"></i></button>
+        </div>
+
+        <div id="buffers" hidden></div>
+        <div id="crumb"></div>
+        <div id="symbolLocation" class="row">
+          <span id="symbolLabel" class="name"></span><span class="grow"></span>
+          <button id="explainCode" title="선택 범위나 현재 함수를 Codex에 보내 설명 요청">
+            <i data-i="bot"></i>코드 설명
+          </button>
+          <button id="declaration">선언</button><button id="definition">구현</button>
+        </div>
+        <div id="editor"><span class="empty">왼쪽에서 편집할 파일을 선택하세요.</span></div>
+        <div id="diskChange" hidden>
+          디스크에서 파일이 바뀌었습니다. 편집 내용은 유지됩니다. <button id="reloadDisk">다시 열기</button>
+        </div>
+      </section>
+      <div id="split" title="패널 크기 조정 · 두 번 클릭해 초기화"></div>
+      <section id="graph">
+        <div class="paneTitle">
+          <button class="icon" hidden id="showTree" title="탐색기 표시 (Ctrl+B)">
+            <i data-i="panel"></i>
+          </button>
+          <div class="switch" id="mapTabs">
+            <button id="mapView" title="폴더 사이의 의존 관계"><i data-i="link"></i>프로젝트 맵</button>
+            <button id="treeView" title="접이식 클래스 구조"><i data-i="layers"></i>구조 트리</button>
+            <button id="flowView" title="함수의 실행 경로"><i data-i="graph"></i>블루프린트</button>
+            <button id="dataView" title="변수 읽기와 쓰기"><i data-i="data"></i>변수 추적</button>
+          </div>
+          <span id="mapGrow" class="grow"></span>
+          <button id="toMermaid" title="기존 Mermaid 그래프와 원문 보기"><i data-i="code"></i>Mermaid</button>
+          <div class="switch" id="oldTabs" hidden>
+            <button id="overview" title="솔루션 · 프로젝트 · 폴더별로 탐색">
+              <i data-i="folder"></i>대분류
+            </button>
+            <button class="active" id="visual"><i data-i="layers"></i>클래스</button>
+            <button id="calls"><i data-i="graph"></i>함수 흐름</button>
+            <button id="detail" title="함수 내부 문장 또는 멤버 변수 사용처">
+              <i data-i="shared"></i>상세
+            </button>
+            <button id="source" title="Mermaid 원문"><i data-i="code"></i>Mermaid</button>
+          </div>
+          <span class="grow"></span>
+          <button class="icon" id="orient" hidden title="그래프 방향 바꾸기"><i data-i="orient"></i></button>
+          <button class="icon" id="export" hidden title="Mermaid 파일 내보내기 (.mmd)">
+            <i data-i="download"></i>
+          </button>
+          <button class="icon" id="expandGraph" title="그래프 크게 보기"><i data-i="expand"></i></button>
+        </div>
+        <div id="symbolBar" class="row">
+          <button class="icon" id="symbolBack" title="뒤로 (Alt+←)"><i data-i="left"></i></button>
+          <button class="icon" id="symbolForward" title="앞으로 (Alt+→)" disabled>
+            <i data-i="right"></i>
+          </button>
+          <select id="scopeSearch" title="검색 범위">
+            <option value="all">솔루션</option>
+            <option value="project">프로젝트</option>
+          </select>
+          <div class="symbolPicker">
+            <label class="row"
+              ><i data-i="search"></i
+              ><input
+                id="symbolSearch"
+                autocomplete="off"
+                placeholder="클래스, 함수, 변수 검색"
+                spellcheck="false"
+              /><kbd>Ctrl K</kbd></label
+            >
+            <div id="results" hidden></div>
+          </div>
+          <button
+            id="codexSearch"
+            title="Codex로 그래프 검색 및 코드 설명 (Ctrl+Shift+K)"
+            aria-expanded="false"
+          >
+            <i data-i="bot"></i>Codex
+          </button>
+          <span id="indexCount"></span>
+          <button id="toMaps" hidden title="코드 맵으로 돌아가기"><i data-i="left"></i>코드 맵</button>
+        </div>
+        <section id="askBox" hidden aria-label="Codex 검색과 설명">
+          <div class="row askHead">
+            <div class="switch">
+              <button id="findGraph">그래프 찾기</button><button id="askExplain">코드 설명</button>
+            </div>
+            <span class="grow"></span><button id="cancelAsk" hidden>중지</button>
+            <button id="closeAsk" class="icon" title="닫기"><i data-i="x"></i></button>
+          </div>
+          <form id="askForm" class="row">
+            <input id="question" maxlength="800" aria-label="Codex에 질문" autocomplete="off" />
+            <button id="runAsk" type="submit" class="primary">검색</button>
+          </form>
+          <p id="askHint"></p>
+          <div id="askOutput" aria-live="polite"></div>
+        </section>
+        <nav id="wikiNav" aria-label="그래프 탐색">
+          <button id="wikiUp" title="한 단계 위로 (Alt+↑)"><i data-i="up"></i>상위</button>
+          <div id="wikiPath"></div>
+          <button id="wikiDive" title="하위 항목 보기 (Alt+↓)"><i data-i="dive"></i>하위</button>
+          <button
+            id="wikiToggle"
+            title="코드 위키 · 설명, 연결, 메모"
+            aria-expanded="false"
+            aria-controls="wikiPage"
+          >
+            <i data-i="book"></i>위키
+          </button>
+        </nav>
+        <section id="wikiPage" hidden aria-label="코드 위키"></section>
+        <section id="maps" aria-label="코드 맵"></section>
+        <div id="stage" hidden>
+          <div id="diagram"></div>
+          <div id="symbolNav" class="row">
+            <button class="icon" id="upLevel" title="상위 분류로 이동" hidden><i data-i="up"></i></button
+            ><select id="types" title="파일의 클래스 선택"></select>
+            <span class="grow"></span>
+            <span id="fieldsCount"></span><span id="methodCount"></span>
+            <button id="prev" class="icon" title="이전 페이지"><i data-i="left"></i></button>
+            <span id="pageNum"></span>
+            <button id="next" class="icon" title="다음 페이지"><i data-i="right"></i></button>
+          </div>
+          <div id="zoom">
+            <button class="icon" id="minus" title="축소"><i data-i="minus"></i></button
+            ><button id="percent" title="100%로 보기">100%</button
+            ><button class="icon" id="plus" title="확대"><i data-i="plus"></i></button
+            ><span class="divider"></span
+            ><button class="icon" id="fit" title="화면에 맞추기"><i data-i="fit"></i></button>
+          </div>
+          <div id="viewNote" role="status" hidden></div>
+        </div>
+        <div id="mermaid" hidden>
+          <div class="row">
+            <span id="sourceScope">Mermaid · 전체 솔루션</span><span class="grow"></span
+            ><button id="copySource" class="outline"><i data-i="copy"></i>복사</button>
+          </div>
+          <pre id="mmd"></pre>
+        </div>
+      </section>
+    </main>
+    <section id="fontPanel" hidden aria-label="코드 표시 설정">
+      <div class="row">
+        <strong>테마 및 코드 설정</strong><span class="grow"></span><button id="fontReset">초기화</button
+        ><button id="fontClose" class="icon" title="닫기"><i data-i="x"></i></button>
+      </div>
+      <div id="themes" role="group" aria-label="앱 테마">
+        <button data-theme="graphite" aria-pressed="false">
+          <span class="mini"><i></i><i></i><i></i></span>그래파이트
+        </button>
+        <button data-theme="mocha" aria-pressed="false">
+          <span class="mini"><i></i><i></i><i></i></span>모카
+        </button>
+        <button data-theme="forest" aria-pressed="false">
+          <span class="mini"><i></i><i></i><i></i></span>포레스트
+        </button>
+        <button data-theme="paper" aria-pressed="false">
+          <span class="mini"><i></i><i></i><i></i></span>페이퍼
+        </button>
+      </div>
+      <label for="fontFamily">글꼴</label>
+      <select id="fontFamily"></select>
+      <div class="row" id="fontSizing">
+        <label for="fontSize">크기</label><span class="grow"></span
+        ><button class="icon" id="smaller" title="글자 축소"><i data-i="minus"></i></button
+        ><input id="fontSize" type="number" min="10" max="32" step="1" value="14" /><span>px</span
+        ><button class="icon" id="larger" title="글자 확대"><i data-i="plus"></i></button>
+      </div>
+      <label for="codePalette">구문 색상</label>
+      <select id="codePalette">
+        <option value="auto">앱 테마에 맞춤</option>
+        <option value="rider">Rider · Visual Assist Dark</option>
+        <option value="mocha">모카</option>
+        <option value="forest">포레스트</option>
+        <option value="paper">페이퍼</option>
+        <option value="assist">Visual Assist (이전 버전)</option>
+        <option value="original">SlnCanvas 기본</option>
+      </select>
+      <label id="semanticToggle"
+        ><input type="checkbox" id="semanticColors" />지역 변수와 매개변수를 이름별로 구분</label
+      >
+      <div id="fontSample">
+        <span>void</span> <b>UClock</b>::<em>Tick</em>(<span>int</span> <i>dt</i>) {<br />&nbsp;&nbsp;<u
+          >Time</u
+        >
+        += <i>dt</i>; <small>// 시간</small><br />}
+      </div>
+    </section>
+    <footer>
+      <i data-i="branch"></i><span id="projectName"></span><span class="divider"></span
+      ><button id="diagnostics" title="분석 결과 및 제외 사유">…</button><span id="status">준비 중</span
+      ><span class="grow"></span><span id="pos"></span><span id="encoding"></span><span id="eol"></span
+      ><span id="language"></span>
+    </footer>
+    <div id="toast" hidden role="status"></div>
+    <dialog id="confirm">
+      <h3 id="dlgTitle"></h3>
+      <p id="dlgInfo"></p>
+      <div class="row">
+        <span class="grow"></span><button id="stay" class="outline">취소</button
+        ><button id="discard" class="outline">저장 안 함</button
+        ><button id="accept" class="primary">저장</button>
+      </div>
+    </dialog>
+    <dialog id="studio">
+      <div class="toolFrame">
+        <div id="toolMenu"></div>
+        <section>
+          <div class="toolTitle">
+            <strong id="toolTitle"></strong><span class="grow"></span
+            ><button id="dismiss" title="닫기">✕</button>
+          </div>
+          <div id="toolBody"></div>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="request">
+      <h3 id="sendTitle"></h3>
+      <p id="sendInfo"></p>
+      <pre id="payload"></pre>
+      <div class="row">
+        <button id="noSend">취소</button><span class="grow"></span
+        ><button id="sendNow" class="primary">전송</button>
+      </div>
+    </dialog>
+  </body>
+</html>

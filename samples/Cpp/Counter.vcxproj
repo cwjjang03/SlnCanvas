@@ -1,0 +1,6 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClInclude Include="Counter.h" />
+    <ClCompile Include="Counter.cpp" />
+  </ItemGroup>
+</Project>

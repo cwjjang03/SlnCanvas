@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Data\Orbit.Data.csproj" />
+    <ProjectReference Include="..\Messaging\Orbit.Messaging.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,363 @@
+.flowWord:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--primary);
+}
+#graph {
+  position: relative;
+}
+#results #suggestCodex {
+  color: var(--secondary);
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  font-size: 12px;
+  overflow: hidden;
+}
+#symbolBar #codexSearch[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px var(--secondary);
+}
+#editor .cm-line {
+  font-variant-ligatures: none;
+}
+#fontPanel select:focus-visible {
+  outline: 1px solid var(--primary);
+}
+
+#symbolBar {
+  padding: 6px 10px;
+  gap: 4px;
+}
+#symbolBar > .icon {
+  width: 24px;
+}
+#symbolBar #codexSearch,
+#symbolLocation #explainCode,
+#wikiToggle {
+  color: var(--secondary);
+  background: var(--tintSecondary);
+  border-color: transparent;
+}
+#symbolBar #codexSearch {
+  font-size: 12px;
+  padding: 0 8px;
+  height: 28px;
+}
+#wikiNav,
+#wikiPath,
+.wikiHead,
+.wikiRow,
+.wikiActions,
+.askLinks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+#wikiNav {
+  background: var(--side);
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+#wikiNav button,
+.wikiActions button,
+.wikiLine,
+.jumpHeader,
+.askLinks button {
+  height: 25px;
+  padding: 0 7px;
+  gap: 4px;
+  font-size: 11.5px;
+  flex: none;
+}
+#wikiNav button:hover,
+.wikiActions button:hover,
+.wikiLink:hover,
+.askLinks button:hover,
+.jumpHeader:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+#wikiPath {
+  flex: 1;
+  gap: 1px;
+  overflow: hidden;
+}
+#wikiPath .crumbLink {
+  display: block;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+  font: 12px var(--mono);
+  color: var(--muted);
+  min-width: 20px;
+}
+#wikiPath .crumbLink:last-child {
+  color: var(--text);
+  flex-shrink: 0;
+  max-width: 58%;
+}
+#wikiPath svg {
+  color: var(--outline);
+  flex: none;
+}
+#wikiUp,
+#wikiDive {
+  color: var(--primary);
+}
+#wikiPage {
+  position: absolute;
+  right: 8px;
+  top: 135px;
+  z-index: 8;
+  width: min(428px, calc(100% - 16px));
+  max-height: calc(100% - 145px);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  box-shadow: 0 10px 36px #0004;
+  overflow: auto;
+  user-select: text;
+}
+.wikiHead {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  padding: 9px 10px 9px 15px;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  color: var(--primary);
+  font: 14px var(--mono);
+}
+.wikiArticle {
+  padding: 10px 16px 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.wikiArticle p {
+  font-size: 12px;
+  color: var(--subtle);
+  margin: 9px 0;
+}
+.wikiArticle h4 {
+  font-size: 12px;
+  color: var(--primary);
+  margin: 15px 5px 4px;
+}
+.wikiActions {
+  flex-wrap: wrap;
+}
+.wikiActions button {
+  background: var(--raised);
+  color: var(--text);
+}
+.wikiNote {
+  display: block;
+  resize: vertical;
+  background: var(--bg);
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  user-select: text;
+  margin-top: 10px;
+}
+.wikiNote:focus {
+  border-color: var(--primary);
+}
+.noteStatus {
+  display: block;
+  text-align: right;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.wikiRow {
+  border-bottom: 1px solid var(--line);
+  padding: 3px 0;
+}
+.wikiLink {
+  padding: 0 6px;
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+}
+.wikiLink b {
+  font: 13px var(--mono);
+  color: var(--text);
+}
+.wikiLink small {
+  margin-left: auto;
+  color: var(--muted);
+  font: 11px var(--mono);
+  max-width: 40%;
+}
+.wikiLink svg {
+  flex: none;
+  color: var(--muted);
+}
+.wikiLine,
+.inlineLine {
+  color: var(--detail);
+  font: 12px var(--mono);
+}
+#maps .jumpHeader {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+#maps button.lineNo {
+  font: 11.5px var(--mono);
+  padding: 0 3px;
+}
+#maps button.lineNo:hover {
+  color: var(--primary);
+}
+.flowDive {
+  position: absolute;
+  height: 21px;
+  font: 600 11.5px 'Malgun Gothic';
+  padding: 0 6px;
+  gap: 3px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 5px;
+}
+.flowDive:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+#askBox {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--side);
+  max-height: 43%;
+  overflow: auto;
+  flex: none;
+}
+#askBox .switch button {
+  font-size: 12px;
+  padding: 0 10px;
+  height: 23px;
+}
+#askBox .askHead {
+  margin-bottom: 6px;
+  gap: 6px;
+}
+#askBox .askHead .icon {
+  height: 24px;
+}
+#askForm {
+  border: 1px solid var(--outline);
+  background: var(--bg);
+  padding: 3px 4px;
+  gap: 6px;
+  border-radius: 7px;
+}
+#askForm:focus-within {
+  border-color: var(--primary);
+}
+#question {
+  min-width: 0;
+  flex: 1;
+  padding: 4px 6px;
+  user-select: text;
+}
+#runAsk {
+  height: 27px;
+  font-size: 12px;
+}
+#askHint {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 5px 0 0;
+}
+#askOutput {
+  font-size: 12.5px;
+  line-height: 1.65;
+  user-select: text;
+  max-height: 185px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#askOutput:not(:empty) {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 5px;
+}
+.askText {
+  white-space: pre-wrap;
+  margin: 0;
+}
+.askLinks {
+  overflow: auto;
+  margin-top: 5px;
+}
+.askLinks button {
+  background: var(--raised);
+  font-family: var(--mono);
+}
+.askLinks button:first-child {
+  background: var(--soft);
+  color: var(--primary);
+}
+.inlineLine {
+  display: inline;
+  padding: 0 2px;
+  height: auto;
+  text-decoration: underline;
+}
+@container (max-width:550px) {
+  #indexCount {
+    display: none;
+  }
+  #wikiNav button:not(.crumbLink) {
+    padding: 0 5px;
+  }
+  #symbolBar {
+    padding: 6px;
+    gap: 2px;
+  }
+  #symbolBar #codexSearch {
+    padding: 0 6px;
+  }
+  #symbolBar #codexSearch i {
+    display: none;
+  }
+}
+@container (max-width:415px) {
+  #wikiNav {
+    padding: 4px;
+    gap: 1px;
+  }
+  #wikiNav button:not(.crumbLink) i {
+    display: none;
+  }
+  #wikiPath .crumbLink:not(:last-child),
+  #wikiPath svg {
+    display: none;
+  }
+  #wikiPath .crumbLink:last-child {
+    max-width: 100%;
+  }
+  #symbolBar #toMaps {
+    padding: 0 5px;
+  }
+  #symbolBar #toMaps i {
+    display: none;
+  }
+}
+@media (max-height: 700px) {
+  #wikiPage {
+    top: 125px;
+    max-height: calc(100% - 135px);
+  }
+  #askBox {
+    max-height: 34%;
+  }
+}

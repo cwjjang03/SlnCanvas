@@ -1,0 +1,26 @@
+name: Navigation or analysis bug
+description: Report an unexpected link, missing symbol or other problem
+body:
+  - type: input
+    id: version
+    attributes:
+      label: App version and Windows version
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: Solution format, language and analyzer
+      placeholder: .slnx, C#, static or Roslyn
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected versus actual destination
+      description: Include class, member, file and line using anonymized names.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal public reproduction
+      description: Use sample code only. Remove private paths, code, notes, tokens, prompts and screenshots.
