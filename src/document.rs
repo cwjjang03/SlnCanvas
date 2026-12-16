@@ -21,14 +21,15 @@ pub fn decode(data: &[u8]) -> Result<(String, &'static str)> {
     }
     for (bom, tag) in [([255, 254], "UTF-16 LE"), ([254, 255], "UTF-16 BE")] {
         if let Some(rest) = data.strip_prefix(&bom) {
-            ensure!(rest.len().is_multiple_of(2), "잘못된 UTF-16 파일입니다.");
-            let units = rest
-                .chunks_exact(2)
-                .map(|c| {
+            let (pairs, trailing) = rest.as_chunks::<2>();
+            ensure!(trailing.is_empty(), "잘못된 UTF-16 파일입니다.");
+            let units = pairs
+                .iter()
+                .map(|&pair| {
                     if bom[0] == 255 {
-                        u16::from_le_bytes([c[0], c[1]])
+                        u16::from_le_bytes(pair)
                     } else {
-                        u16::from_be_bytes([c[0], c[1]])
+                        u16::from_be_bytes(pair)
                     }
                 })
                 .collect::<Vec<_>>();
@@ -140,6 +141,15 @@ pub fn save(path: &Path, hash: &str, text: &str) -> Result<Document> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rejects_truncated_utf16() {
+        for enc in ["UTF-16 LE", "UTF-16 BE"] {
+            let mut data = encode("한글", enc).unwrap();
+            data.pop();
+            assert!(decode(&data).is_err());
+        }
+    }
+
     #[test]
     fn preserves_encoding_and_newlines() {
         let dir = tempfile::tempdir().unwrap();
