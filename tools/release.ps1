@@ -11,12 +11,13 @@ try{
    & $Program @Arguments
    if($LASTEXITCODE -ne 0){throw "$Program failed with $LASTEXITCODE"}
  }
- Invoke-CheckedBuild npm.cmd @('run','release')
+ Invoke-CheckedBuild cargo @('fetch','--target','x86_64-pc-windows-msvc','--locked')
+ Invoke-CheckedBuild python @('qa/notices.py')
  Invoke-CheckedBuild dotnet @('build','analysis','-c','Release','-o','target/release/analysis','--nologo')
+ Invoke-CheckedBuild npm.cmd @('run','release')
  Invoke-CheckedBuild cargo @('test','--release','--locked')
  Invoke-CheckedBuild cargo @('clippy','--release','--all-targets','--locked','--','-D','warnings')
- Invoke-CheckedBuild python @('qa/notices.py')
- $version=(Get-Content package.json -Raw|ConvertFrom-Json).version
+ $version=(Get-Content package.json -Raw|ConvertFrom-Json).version+'.'+[int]$env:SLNCANVAS_BUILD
  foreach($name in @('SlnCanvas.exe','SlnCanvasMcp.exe')){
    if((Get-Item -LiteralPath "target/release/$name").VersionInfo.ProductVersion -ne $version){throw "Version mismatch in $name"}
  }

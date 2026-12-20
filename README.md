@@ -4,13 +4,13 @@
 
 Explore a Visual Studio solution as linked diagrams, edit the source beside the graph and follow a change back to its callers. Navigation works offline. Codex and Ollama are optional.
 
-**[Download the Windows x64 preview](https://github.com/cwjjang03/SlnCanvas/releases/download/v0.6.0/SlnCanvas-win-x64.zip)** · [SHA-256](https://github.com/cwjjang03/SlnCanvas/releases/download/v0.6.0/SlnCanvas-win-x64.zip.sha256) · [Release notes](https://github.com/cwjjang03/SlnCanvas/releases/tag/v0.6.0)
+**[Download SlnCanvas.exe for Windows x64](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe)** · [SHA-256](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe.sha256) · [ZIP with samples](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas-win-x64.zip) · [Release notes](https://github.com/cwjjang03/SlnCanvas/releases/latest)
 
 ![Impact graph for the public Orbit sample](docs/Orbit.png)
 
-## Run the preview
+## Run SlnCanvas
 
-Extract `SlnCanvas-win-x64.zip` and run `SlnCanvas.exe`. Keep the other files beside it. Install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. To install a per-user Start menu shortcut instead, run `./Install.ps1` in PowerShell from the extracted folder. No administrator rights are needed. The preview binaries are unsigned. Verify the SHA-256 and review scripts before running them.
+Save `SlnCanvas.exe` to a writable folder and run it directly. The app includes the Orbit example, the optional analyzer helper and MCP mode. Install the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if missing. The Windows executable is unsigned. Verify its SHA-256 before running it. You can also extract the full ZIP for additional samples and the separate MCP executable. Run `./Install.ps1` from the extracted folder for a per-user Start menu shortcut.
 
 Open a classic `.sln` or XML `.slnx` using Ctrl+O, drag and drop or a command-line argument. On first launch without a solution, the app opens its editable Orbit example. Use the solution menu to reopen it. **Tools → Settings → English** switches the interface. Generated explanations and some diagnostics may still appear in Korean.
 
@@ -39,7 +39,7 @@ Optional Resolve calls uses the .NET 9 SDK and the bundled helper for the curren
 
 - No AI is needed to open, edit, index or export. Choose Disable AI, Codex or Ollama per project. Review the displayed question and every candidate or numbered snippet before sending. Comments, unsaved text, names and relative paths can be included. Search ranks up to 90 candidates. The answer can jump only to a candidate supplied by the app. Cancel before sending to keep the payload local.
 - Codex uses a signed-in Codex CLI via a temporary read-only job. Check CLI login in Settings. Usage can count against your account. Ollama uses only the loopback endpoint on port 11434. Select an installed local model and check your server's own network settings.
-- Ctrl+L copies location metadata and opens the external Codex Desktop app. Paste it into your chosen chat. To enable the optional MCP tools, run `codex mcp add slncanvas -- "C:\Tools\SlnCanvas\SlnCanvasMcp.exe"` with your actual installed path. The tools are `get_selection` and `reveal_member`. The handoff includes absolute paths, line numbers and symbol metadata, without source text. Clear it with the toolbar button. It expires after two hours.
+- Ctrl+L copies location metadata and opens the external Codex Desktop app. Paste it into your chosen chat. To enable the optional MCP tools, run `codex mcp add slncanvas -- "C:\Tools\SlnCanvas\SlnCanvas.exe" --mcp` with your actual installed path. Existing registrations with `SlnCanvasMcp.exe` still work. The tools are `get_selection` and `reveal_member`. The handoff includes absolute paths, line numbers and symbol metadata, without source text. Clear it with the toolbar button. It expires after two hours.
 
 ## Build and verify
 
@@ -47,8 +47,6 @@ Windows x64 with Visual Studio C++ Build Tools, Rust stable MSVC, Node.js 24, Py
 
 ```powershell
 npm ci
-npm run release
-dotnet build analysis -c Release -o target/release/analysis
 python -m pip install playwright
 ./tools/release.ps1
 python qa/smoke.py
@@ -56,13 +54,17 @@ python qa/layout.py
 python qa/features.py
 python qa/portable.py
 python qa/local_ai.py
+python qa/updates.py
 ```
 
-Build outputs and SHA-256 files go to `out`. The release script checks the two EXE versions, locked tests, Clippy, notices and archive contents. Use a clean checkout for signing with `-SignerThumbprint`. Source archives use an allowlist. The Windows workflow builds artifacts only.
+Build outputs and SHA-256 files go to `out`. The release script checks the two EXE versions, locked tests, Clippy, notices and archive contents. Use a clean checkout for signing with `-SignerThumbprint`. Source archives use an allowlist. Local builds use revision 0.
 
 ### Updates
 
-Portable launches make no update requests. Optionally run `./Install.ps1 -Repository cwjjang03/SlnCanvas` with the trusted public release repository to check at most daily via the Start menu shortcut. Add `-AutoUpdate` for verified signed releases. It requires the GitHub asset digest and the same trusted signing certificate for both versions and runnable components. Unsigned versions require manual installation. The publisher must provide a stable release tag such as `v0.6.0` and an asset named `SlnCanvas-win-x64.zip`. Remove the Start menu shortcut and the versioned folder under `%LOCALAPPDATA%\Programs\SlnCanvas` to uninstall. Preserve your separate user data if you intend to return.
+- Use **Tools → Updates → Check now**. The app checks the official [latest release](https://github.com/cwjjang03/SlnCanvas/releases/latest) at startup and every five minutes by default. Disable automatic checks there or set `SLNCANVAS_NO_UPDATE_CHECK=1` before launch. Only release metadata is requested during checks. No project data is sent. Checks use Windows PowerShell 5.1 and HTTPS.
+- Click **Update and restart** to download the executable. The app validates the [GitHub asset digest](https://docs.github.com/en/rest/releases/assets), size and Windows product version. A signed installation also requires the same trusted signer. Public builds are unsigned and require your click. The editor asks about unsaved changes and reopens your solution. Cancel to continue editing.
+- The executable is replaced at its existing path. To roll back, close the app and copy `SlnCanvas.exe.previous` over `SlnCanvas.exe`. The optional ZIP samples and separate MCP binary are left alone. Use `--mcp` on the main executable to follow app updates. On a read-only drive, save the latest executable in a writable folder. Users on 0.6.0 need to download the new app once.
+- Each push to the official `main` branch runs Windows build and UI checks. The publish job checks the branch tip and release checksums, then creates a release tagged `vMAJOR.MINOR.PATCH.RUN` using the workflow run number for RUN. No manual tag is needed. Pull requests and manual workflow runs only build and test.
 
 ## License
 

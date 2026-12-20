@@ -12,7 +12,7 @@ try {
   if(!(Test-Path -LiteralPath $state) -or (Get-Item -LiteralPath $state).LastWriteTime -lt (Get-Date).AddDays(-1)){
     $release=Invoke-RestMethod -Uri "https://api.github.com/repos/$Repository/releases/latest" -TimeoutSec 6
     $tag=[string]$release.tag_name
-    if($tag -notmatch '^v?\d+\.\d+\.\d+$'){throw 'Expected a release tag like v1.0.0'}
+    if($tag -notmatch '^v?\d+\.\d+\.\d+(?:\.\d+)?$'){throw 'Expected a release tag like v1.0.0'}
     Set-Content -LiteralPath $state -Value "Latest release $tag"
     $newVersion=[version]$tag.TrimStart('v')
     if($newVersion -gt $version){

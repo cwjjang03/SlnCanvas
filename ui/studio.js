@@ -1,3 +1,4 @@
+import { updates } from './updates'
 import { $, make, action } from './insight'
 import { projects, impact, graphImage, selected, compare, gitView } from './analysis'
 import { preference, keyOf } from './privacy'
@@ -69,7 +70,8 @@ export function parseNotes(raw) {
     throw Error('Invalid SlnCanvas notes')
   return rows
 }
-export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare }) {
+export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare, applyUpdate }) {
+  const updatePage = updates({ call, apply: applyUpdate, open: () => show('updates') })
   const dlg = $('studio'),
     menu = $('toolMenu')
   const items = {
@@ -83,6 +85,7 @@ export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, un
     ide: '외부 편집기',
     report: '분석 결과',
     settings: '설정',
+    updates: '업데이트',
   }
   const save = async (ext, source) => {
     const path = await call('saveAsset', { ext, source })
@@ -122,6 +125,7 @@ export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, un
   }
   async function show(key) {
     const ctx = flow.context()
+    if (key === 'updates') return updatePage(pane(key))
     if (!ctx.model && key !== 'settings') return notify('솔루션을 먼저 여세요.')
     const host = pane(key)
     const p = ctx.model?.projects[ctx.project]

@@ -172,7 +172,23 @@ function dropTabs() {
   dirty = false
   drawTabs()
 }
-studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare })
+let applying = false
+async function applyUpdate(version) {
+  if (switching || saving || applying) return
+  switching = applying = true
+  const lock = $('updating')
+  lock.oncancel = (event) => event.preventDefault()
+  lock.showModal()
+  try {
+    if (!(await leave())) return
+    await call('applyUpdate', { version })
+    window.ipc.postMessage(JSON.stringify({ id: 0, cmd: 'quit' }))
+  } finally {
+    lock.close()
+    applying = switching = false
+  }
+}
+studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare, applyUpdate })
 localize()
 
 async function openLine(path, line, name, column) {
@@ -419,7 +435,7 @@ async function leave(names = [...tabs.keys()]) {
   return true
 }
 window.closeApp = async () => {
-  if (!(await leave())) return
+  if (applying || !(await leave())) return
   window.ipc.postMessage(JSON.stringify({ id: 0, cmd: 'quit' }))
 }
 

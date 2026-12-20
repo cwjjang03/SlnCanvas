@@ -3,6 +3,8 @@
 /dist
 /out
 /SlnCanvas.exe
+/*.exe.previous
+/.slncanvas-update-*/
 /SlnCanvasMcp.exe
 /*.lnk
 /SlnCanvas-win-x64.zip

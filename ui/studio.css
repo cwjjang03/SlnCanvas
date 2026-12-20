@@ -42,6 +42,64 @@
   min-width: 0;
   cursor: pointer;
 }
+#updateBadge {
+  color: var(--primary);
+  background: var(--soft);
+  font: inherit;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border-radius: 5px;
+}
+#updates {
+  max-width: 680px;
+}
+#toolBody #updates h4 {
+  font-size: 18px;
+}
+#updates .releaseStatus {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#updates .toolActions {
+  margin: 18px 0;
+}
+#toolBody #installUpdate {
+  color: var(--primary);
+  background: var(--soft);
+  border-color: var(--primary);
+}
+#updates label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 25px 0 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#toolBody #autoCheck {
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+#updates code,
+#updates pre {
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  color: var(--muted);
+}
+#updates details {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+#updates summary {
+  font-size: 13px;
+  cursor: pointer;
+}
 #diagnostics.warn {
   color: var(--warm);
 }

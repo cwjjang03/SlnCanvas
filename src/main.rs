@@ -4,8 +4,10 @@ mod ask;
 mod desktop;
 mod document;
 mod fonts;
+mod mcp;
 mod solution;
 mod symbols;
+mod update;
 mod workspace;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -54,6 +56,7 @@ fn example() -> Result<PathBuf> {
 #[derive(Default)]
 struct Backend {
     requests: ask::Requests,
+    updates: update::Updater,
     current: Mutex<Option<Arc<Solution>>>,
 }
 
@@ -75,7 +78,25 @@ impl Backend {
             "aiStatus" => ask::status(),
             "saveAsset" => workspace::write_asset(&args),
             "importNotes" => workspace::import_notes(),
-            "version" => Ok(json!(env!("CARGO_PKG_VERSION"))),
+            "version" => Ok(json!(env!("SLNCANVAS_VERSION"))),
+            "updateInfo" => Ok(json!({
+                "version": env!("SLNCANVAS_VERSION"),
+                "auto": !cfg!(test) && env::var_os("SLNCANVAS_NO_UPDATE_CHECK").is_none()
+            })),
+            "licenses" => Ok(json!(concat!(
+                include_str!("../LICENSE"),
+                "\n",
+                include_str!("../THIRD_PARTY_NOTICES.txt")
+            ))),
+            "checkUpdate" => self.updates.check(),
+            "downloadUpdate" => self.updates.download(string(&args, "version")?),
+            "applyUpdate" => {
+                let model = self.current.lock().unwrap();
+                self.updates.apply(
+                    string(&args, "version")?,
+                    model.as_ref().map(|s| s.path.as_str()),
+                )
+            }
             "ask" => self.requests.run(&args),
             "cancelAsk" => {
                 self.requests.cancel();
@@ -260,7 +281,8 @@ fn playwright_bridge() -> Result<()> {
                     "data":BASE64_STANDARD.encode(response.body())}),
                 )
             }
-            "pick" | "desktop" | "ide" | "saveAsset" | "export" | "importNotes" => {
+            "pick" | "desktop" | "ide" | "saveAsset" | "export" | "importNotes" | "applyUpdate"
+            | "downloadUpdate" => {
                 bail!("Unexpected native dialog or launch during headless test")
             }
             cmd => backend.handle(cmd, message.args),
@@ -370,6 +392,10 @@ fn launch() -> Result<()> {
 }
 
 fn main() {
+    if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--mcp")) {
+        let _ = mcp::run();
+        return;
+    }
     if let Err(err) = launch() {
         rfd::MessageDialog::new()
             .set_title("SlnCanvas")

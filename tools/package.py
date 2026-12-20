@@ -23,10 +23,8 @@ def collect(*folders):
 def digest(b):return hashlib.sha256(b).hexdigest()
 def check(path,data):
     # The public repository owner may share a prefix with a Windows login.
-    # Exclude only the canonical project URL and its documented installer flag.
-    if path in ('README.md', 'README.ko.md', 'tools/package.py'):
-        data=data.replace(b'https://github.com/cwjjang03/SlnCanvas/', b'')
-        data=data.replace(b'-Repository cwjjang03/SlnCanvas', b'')
+    # Ignore only the public owner/repository literal, including in the bundled updater.
+    data=data.replace(b'cwjjang03/SlnCanvas', b'')
     needles=[os.environ['USERPROFILE'],os.environ.get('USERNAME','')]
     for value in needles:
         if len(value)>4:
@@ -59,7 +57,14 @@ shared={path.as_posix():path for path in [*map(Path,top),*collect('samples','doc
 binaries=['SlnCanvas.exe','SlnCanvasMcp.exe','analysis/Sln.Semantics.dll','analysis/Sln.Semantics.deps.json','analysis/Sln.Semantics.runtimeconfig.json']
 binary={**shared,**{name:Path('target/release')/name for name in binaries},**{p:Path('tools')/p for p in ['Install.ps1','Launch.ps1']}}
 source={**shared,**{p.as_posix():p for p in collect('ui','src','example','tools','.github')}}
-for p in ['Cargo.toml','Cargo.lock','package.json','package-lock.json','build.rs','bundle.mjs','.gitignore','analysis/Program.cs','analysis/Sln.Semantics.csproj','src/bin/SlnCanvasMcp.rs','qa/notices.py','qa/smoke.py','qa/layout.py','qa/features.py','qa/portable.py','qa/probe.py','qa/local_ai.py','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md']:
+for p in ['Cargo.toml','Cargo.lock','package.json','package-lock.json','build.rs','bundle.mjs','.gitignore','analysis/Program.cs','analysis/Sln.Semantics.csproj','src/bin/SlnCanvasMcp.rs','qa/notices.py','qa/smoke.py','qa/layout.py','qa/features.py','qa/portable.py','qa/probe.py','qa/updates.py','qa/local_ai.py','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md']:
     source[p]=Path(p)
+standalone=out/'SlnCanvas.exe'
+data=binary[standalone.name].read_bytes()
+check(standalone.name,data)
+standalone.write_bytes(data)
+assert digest(standalone.read_bytes())==digest(data)
+(out/'SlnCanvas.exe.sha256').write_text(f'{digest(data)}  SlnCanvas.exe\n',encoding='ascii')
+print(standalone.name,len(data),'bytes',digest(data))
 package('SlnCanvas-win-x64.zip',binary)
 package('SlnCanvas-source.zip',source)

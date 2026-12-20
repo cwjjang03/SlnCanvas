@@ -243,14 +243,31 @@ pub fn changes(s: &Solution, a: &Value) -> Result<Value> {
 pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
     let file = string(a, "file")?;
     let cs = file.to_lowercase().ends_with(".cs");
-    let dir = env::current_exe()?
+    let work = tempfile::tempdir()?;
+    #[cfg(bundled_analyzer)]
+    let bridge = {
+        // Only materialize the helper on explicit use, in this invocation's private workspace.
+        macro_rules! extract {
+            ($file:literal) => {
+                fs::write(
+                    work.path().join($file),
+                    include_bytes!(concat!("../target/release/analysis/", $file)),
+                )?;
+            };
+        }
+        extract!("Sln.Semantics.dll");
+        extract!("Sln.Semantics.deps.json");
+        extract!("Sln.Semantics.runtimeconfig.json");
+        work.path().join("Sln.Semantics.dll")
+    };
+    #[cfg(not(bundled_analyzer))]
+    let bridge = env::current_exe()?
         .parent()
         .context("App path")?
-        .join("analysis");
-    let bridge = dir.join("Sln.Semantics.dll");
+        .join("analysis/Sln.Semantics.dll");
     ensure!(
         bridge.is_file(),
-        "Install analysis/Sln.Semantics.dll from the release ZIP"
+        "Build the .NET helper before compiling SlnCanvas"
     );
     let dotnet = find_exe(&["dotnet.exe"]).context(".NET SDK 9+ required")?;
     let mut sources = serde_json::Map::new();
@@ -281,7 +298,6 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
     } else {
         Some(find_exe(&["clangd.exe"]).context("Install clangd and add it to PATH")?)
     };
-    let work = tempfile::tempdir()?;
     let mut child = Command::new(dotnet)
         .arg(&bridge)
         .current_dir(work.path())

@@ -2,9 +2,9 @@
 
 [English](README.md) · Windows x64 · WebView2 · C#과 C++
 
-**[Windows x64 미리보기 다운로드](https://github.com/cwjjang03/SlnCanvas/releases/download/v0.6.0/SlnCanvas-win-x64.zip)** · [SHA-256](https://github.com/cwjjang03/SlnCanvas/releases/download/v0.6.0/SlnCanvas-win-x64.zip.sha256) · [릴리스 안내](https://github.com/cwjjang03/SlnCanvas/releases/tag/v0.6.0)
+**[Windows x64 실행 파일 다운로드](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe)** · [SHA-256](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe.sha256) · [예제 포함 ZIP](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas-win-x64.zip) · [릴리스 안내](https://github.com/cwjjang03/SlnCanvas/releases/latest)
 
-압축을 풀고 **SlnCanvas.exe**를 실행하세요. 같은 폴더의 도우미 파일도 유지하세요. 시작 메뉴에 등록하려면 압축을 푼 폴더에서 PowerShell로 `./Install.ps1`을 실행합니다. 미리보기 버전은 코드 서명이 없습니다. 배포 ZIP의 SHA-256을 확인하세요. [WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 필요합니다.
+**SlnCanvas.exe**를 쓰기 가능한 폴더에 저장하고 실행하세요. Orbit 예제, 정밀 분석 도우미와 MCP 기능이 내장되어 있습니다. [WebView2 런타임](https://developer.microsoft.com/microsoft-edge/webview2/)이 필요합니다. Windows 코드 서명이 없는 파일이므로 실행 전 SHA-256을 확인하세요. 추가 예제와 별도 MCP 파일은 ZIP에 포함되어 있습니다. ZIP을 풀고 PowerShell에서 `./Install.ps1`을 실행하면 시작 메뉴에 등록됩니다.
 
 ## 1분 체험
 
@@ -32,8 +32,14 @@ Ctrl+L은 별도 Codex Desktop을 열고 경로와 줄 번호, 심볼 정보를 
 
 솔루션 밖의 링크는 제외합니다. 4 MiB를 초과하는 파일은 열 수 없고 혼합 줄바꿈은 읽기 전용입니다. 정적 분석은 실행 순서를 보장하지 않으며 매크로, 동적 호출, 오버로드, MSBuild 조건과 생성된 코드를 놓칠 수 있습니다. .slnf는 지원하지 않습니다. C#과 C++ 외 언어는 편집 중심입니다.
 
-**정밀 분석**은 현재 파일의 호출을 확인합니다. .NET 9 SDK와 배포본의 analysis 폴더가 필요합니다. Roslyn은 소스를 하나로 모아 분석합니다. C++은 PATH의 clangd.exe로 임시 소스 복사본을 분석하며 실제 빌드 옵션을 읽지 않습니다. 코드가 바뀌면 정밀 분석을 다시 실행하세요.
+**정밀 분석**은 현재 파일의 호출을 확인합니다. .NET 9 SDK가 필요합니다. Roslyn은 소스를 하나로 모아 분석합니다. C++은 PATH의 clangd.exe로 임시 소스 복사본을 분석하며 실제 빌드 옵션을 읽지 않습니다. 코드가 바뀌면 정밀 분석을 다시 실행하세요.
 
-설치 및 업데이트는 선택 사항입니다. 일반 실행은 업데이트 서버에 연결하지 않습니다. 시작 메뉴를 통한 업데이트 확인과 서명된 릴리스의 자동 설치, 소스 빌드 절차는 [영문 안내](README.md)에 있습니다.
+## 업데이트
+
+- v0.6.0 사용자는 위 실행 파일을 한 번 내려받아 주세요. 이후에는 **도구 → 업데이트 → 지금 확인**으로 새 버전을 확인할 수 있습니다.
+- 앱을 시작할 때와 실행 중 5분마다 GitHub의 최신 릴리스 정보를 확인합니다. 프로젝트 경로와 코드는 보내지 않습니다. 자동 확인은 같은 화면에서 끄거나 실행 전 `SLNCANVAS_NO_UPDATE_CHECK=1`을 지정해 차단할 수 있습니다.
+- **업데이트 후 재시작**을 누르면 파일 크기, [GitHub의 SHA-256](https://docs.github.com/en/rest/releases/assets), Windows 제품 버전을 확인합니다. 저장하지 않은 변경 사항이 있으면 저장 여부를 물어봅니다. 취소하면 편집을 계속할 수 있습니다.
+- 실행 파일은 원래 위치에서 바뀌며 열어 둔 솔루션을 다시 엽니다. 이전 버전으로 돌아가려면 종료한 뒤 `SlnCanvas.exe.previous`를 `SlnCanvas.exe`로 복사하세요. 별도 MCP 파일과 ZIP 예제는 유지됩니다. MCP도 업데이트된 앱 버전을 사용하려면 `SlnCanvas.exe --mcp`로 연결하세요.
+- 공식 저장소의 `main`에 푸시하면 Windows 빌드와 테스트를 거쳐 현재 최신 커밋에 대해 `v주버전.부버전.패치.빌드번호`로 자동 게시합니다. 별도 태그는 필요 없습니다. [소스 빌드 방법](README.md#build-and-verify)도 확인하세요.
 
 SlnCanvas는 [MIT 라이선스](LICENSE)로 배포합니다. [외부 라이브러리 고지](THIRD_PARTY_NOTICES.txt)를 함께 확인하세요.

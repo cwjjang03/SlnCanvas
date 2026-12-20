@@ -5,6 +5,8 @@ const dictionary = Object.fromEntries(
     .map((v) => v.split('|')),
 )
 Object.assign(dictionary, {
+  업데이트: 'Updates',
+  '업데이트 적용 중…': 'Applying update…',
   '구문 색상': 'Syntax colors',
   '앱 테마에 맞춤': 'Match theme',
   '지역 변수와 매개변수를 이름별로 구분': 'Distinguish locals and parameters by name',

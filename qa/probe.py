@@ -72,7 +72,7 @@ def app(solution=None,exe=None):
         port=sock.getsockname()[1]
     args=[str(exe or root/'target/release/SlnCanvas.exe')]
     if solution: args.append(str(solution))
-    env=dict(os.environ,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f'--remote-debugging-port={port} --remote-debugging-address=127.0.0.1',WEBVIEW2_USER_DATA_FOLDER=str(tmp/'wv'))
+    env=dict(os.environ,SLNCANVAS_NO_UPDATE_CHECK='1',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f'--remote-debugging-port={port} --remote-debugging-address=127.0.0.1',WEBVIEW2_USER_DATA_FOLDER=str(tmp/'wv'))
     startup=subprocess.STARTUPINFO()
     startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow=0
