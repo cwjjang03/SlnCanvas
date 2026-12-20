@@ -1,3 +1,9 @@
+# 0.7.1
+
+- Highlight double-clicked code in the editor and Flow diagram, with a distinct mark for other matches.
+- Press F12 to navigate to a function definition, including C++ implementations. Ambiguous calls open a candidate list. Alt+Left returns to the original call.
+- Track method name positions separately from declaration lines for attributes, multiline signatures and same-line overloads.
+
 # 0.7.0
 
 - Windows update checks now use the system PowerShell modules even when launched from a PowerShell 7 environment. If build 0.7.0.5 reports a missing cmdlet during installation, download the latest EXE once.

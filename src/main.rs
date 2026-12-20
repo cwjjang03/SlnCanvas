@@ -108,6 +108,7 @@ impl Backend {
                 string(&args, "text")?,
                 string(&args, "name")?,
                 args["line"].as_u64().context("함수 위치 누락")? as usize,
+                args["column"].as_u64().map(|c| c as usize),
             )?)?),
             "fonts" => Ok(json!(fonts::installed())),
             "pick" => Ok(json!(

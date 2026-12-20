@@ -383,7 +383,14 @@ export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, un
       )
       for (const { c, m } of target ? [target] : options)
         host.append(
-          action('toolRow subRow', '↳ ' + c.name + '.' + m.name + m.args + ' · ' + c.file, () => open(c, m)),
+          action(
+            'toolRow subRow',
+            '↳ ' + c.name + '.' + m.name + m.args + ' · ' + c.file + ' L' + m.line,
+            () => {
+              dlg.close()
+              return flow.visit(c, m, site)
+            },
+          ),
         )
     }
   })

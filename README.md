@@ -23,6 +23,9 @@ Open a classic `.sln` or XML `.slnx` using Ctrl+O, drag and drop or a command-li
 
 ## Working with code
 
+- Double-click a name in the editor or a Flow block to highlight the selection and its line. Other matches in the editor use a softer highlight.
+- Press **F12** on a C# or C++ call such as `SaveAsync` in `_store.SaveAsync(order)` to open its definition. Choose from the candidates if the call is ambiguous. A C++ header declaration also leads to its paired implementation. **Alt+Left** returns to the exact call site.
+
 - Ctrl+P filters files. Edit multiple tabs, compare a draft with its last saved copy or the disk version, and press Ctrl+S to save the active file. Save conflicts preserve your edits. Export a text copy to recover a deleted file. Drafts live in memory. Closing the solution asks about unsaved files.
 - External file changes trigger rescans. Ctrl+R explicitly reopens the solution. The status bar opens Diagnostics with failures and skipped items. Mixed line endings are read-only. Editor files are limited to 4 MiB.
 - Git changes accepts two commit names, tags or branches. Leave the second blank for disk changes including untracked project sources. Select a file for a line diff. The highlighted members are derived from before and after source lines. Caller edges always use the live index. At most 150 changed files or about 16 MiB are loaded. Edits that have not been saved are under Compare edits.

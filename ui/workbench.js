@@ -85,12 +85,23 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
             Number(item.dataset.column) <= selectedColumn &&
             selectedColumn < Number(item.dataset.until)))
       item.classList.toggle('currentLine', match)
+      if (item.classList.contains('flowBlock') && item.dataset.file === file) {
+        item.querySelector('.flowWord.selectedWord')?.classList.remove('selectedWord')
+        if (
+          selectedColumn != null &&
+          Number(item.dataset.line) <= cursor &&
+          cursor <= Number(item.dataset.end)
+        )
+          item
+            .querySelector('.flowWord[data-line="' + cursor + '"][data-column="' + selectedColumn + '"]')
+            ?.classList.add('selectedWord')
+      }
     }
     for (const row of root.querySelectorAll('[data-node-key]')) {
       row.classList.toggle('selected', !!active && row.dataset.nodeKey === keyOf(active))
     }
   }
-  const keyOf = (m) => m.name + '@' + m.line
+  const keyOf = (m) => m.name + '@' + m.line + ':' + (m.name_pos?.[1] ?? '')
   function reset() {
     methodPin = null
     variableKey = ''
@@ -250,7 +261,7 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
         const row = make('div', 'outlineRow')
         row.dataset.nodeKey = keyOf(m)
         const target = tagTarget(
-          action('memberMain', '', () => go(m)),
+          action('memberMain', '', (e) => go(e.detail === 2 ? { ...m, selectToken: true } : m)),
           m,
         )
         target.dataset.memberName = m.name
@@ -546,7 +557,8 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
           ? readEditor()
           : (await call('read', { solution: model.path, project, file: body.file })).text
       if (ticket !== version) return
-      const data = await call('blueprint', { file: body.file, text, line: body.line, name: m.name })
+      const [line, column] = body.name_pos || [body.line]
+      const data = await call('blueprint', { file: body.file, text, line, column, name: m.name })
       if (ticket !== version) return
       flowDestroy = blueprint({
         canvas,

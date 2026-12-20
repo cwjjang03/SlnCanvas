@@ -36,6 +36,34 @@ function receiver(c, m, r, line) {
   )
 }
 export const siteId = (file, s) => JSON.stringify([file, s.line, s.column])
+export function methodAt(group, file, name, line, column) {
+  if (name && column != null)
+    for (const t of group) {
+      const m = t.methods.find(
+        (m) =>
+          m.name === name &&
+          [m, m.impl].some((d) => d?.file === file && d.name_pos?.[0] === line && d.name_pos[1] === column),
+      )
+      if (m) return { t, m }
+    }
+}
+// A name alone isn't enough: two calls on the same line may have different receivers.
+export function functionAt(idx, point) {
+  const { file, name, line, column } = point
+  const group = idx.byFile.get(file) || []
+  const method = methodAt(group, file, name, line, column)
+  if (method) return { target: { c: method.t, m: method.m } }
+  for (const c of group) {
+    for (const m of c.methods) {
+      const body = m.impl || m
+      if (body.file !== file || line < body.line || line > body.end) continue
+      const edge = idx.outgoing
+        .get(m)
+        ?.find(({ site }) => site.line === line && site.column === column && site.name === name)
+      if (edge) return edge
+    }
+  }
+}
 export function connect(idx, model, semantic = new Map()) {
   const methods = new Map(),
     types = new Map(),

@@ -1,4 +1,4 @@
-import { connect, siteId } from './links'
+import { connect, functionAt, methodAt, siteId } from './links'
 import { wiki } from './wiki'
 import { codexPanel } from './ask'
 import { workbench } from './workbench'
@@ -240,13 +240,15 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     if (!pin) return null
     const c = idx.all.find((c) => c.key === pin?.key)
     const m =
-      c?.rows.find((row) => row.name === pin.name && row.line === pin.line) ||
-      c?.rows.find((row) => row.name === pin.name)
+      c?.rows.find(
+        (row) =>
+          row.name === pin.name && row.line === pin.line && (pin.args == null || row.args === pin.args),
+      ) || c?.rows.find((row) => row.name === pin.name)
     return m ? { c, m } : null
   }
   function focusMember(c, m) {
     if (!m) return
-    pin = { key: c.key, name: m.name, line: m.line }
+    pin = { key: c.key, name: m.name, line: m.line, args: m.args }
     viewPage = 0
     show('detail')
   }
@@ -318,6 +320,7 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     key: type?.key,
     member: active?.name,
     memberLine: active?.line,
+    memberArgs: active?.args,
     state: maps.snapshot(),
     mode,
     source,
@@ -351,8 +354,12 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
       to.push(back)
       type = idx.all.find((t) => t.key === dest.key) || type
       active =
-        type?.rows.find((m) => m.name === dest.member && m.line === dest.memberLine) ||
-        type?.rows.find((m) => m.name === dest.member)
+        type?.rows.find(
+          (m) =>
+            m.name === dest.member &&
+            m.line === dest.memberLine &&
+            (dest.memberArgs == null || m.args === dest.memberArgs),
+        ) || type?.rows.find((m) => m.name === dest.member)
       ;({ mode, source, page, level, categoryName, viewPage, pin, horizontal } = dest)
       maps.restore(dest.state)
       guide.close()
@@ -395,15 +402,16 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
       return
     }
     const group = idx.byFile.get(file) || []
-    let matched
-    for (const t of group) {
-      for (const m of t.members) {
-        if (![m, m.impl].some((k) => k && k.file === file && k.line <= line && k.end >= line)) continue
-        if (!matched || m.name === memberName) matched = { t, m }
-        if (!memberName || m.name === memberName) break
+    let matched = methodAt(group, file, memberName, line, column)
+    if (!matched)
+      for (const t of group) {
+        for (const m of t.members) {
+          if (![m, m.impl].some((k) => k && k.file === file && k.line <= line && k.end >= line)) continue
+          if (!matched || m.name === memberName) matched = { t, m }
+          if (!memberName || m.name === memberName) break
+        }
+        if (matched && (!memberName || matched.m.name === memberName)) break
       }
-      if (matched && (!memberName || matched.m.name === memberName)) break
-    }
     if (!matched) {
       if (mode !== 'calls') active = null
       details()
@@ -426,12 +434,13 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     const back = historyEntry()
     if (origin?.file === file)
       Object.assign(back, { line: origin.line, column: origin.column, name: origin.name })
-    const ok = await openLine(location.file, location.line, location.name, location.column)
+    const [line, column] = location.name_pos || [location.line, location.column]
+    const ok = await openLine(location.file, line, location.name, column, location.selectToken)
     if (!ok) return
     if (record) remember(back)
-    lastTarget = { file: location.file, line: location.line, name: location.name }
+    lastTarget = { file: location.file, line, name: location.name }
     guide.close()
-    onCursor(location.line, location.name, location.column)
+    onCursor(line, location.name, column)
     return true
   }
   $('symbolBack').onclick = () => travel(history, future)
@@ -463,8 +472,8 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
   )
   $('declaration').onclick = () => jump(active || type)
   $('definition').onclick = () => jump(active?.impl || active)
-  async function chooseMember(m, implementation) {
-    const dest = implementation && m.impl ? m.impl : m
+  async function chooseMember(m, implementation, selectToken = false) {
+    const dest = { ...(implementation && m.impl ? m.impl : m), selectToken }
     const follow = mode === 'calls' && m.kind === 'method'
     if (!(await jump(dest))) return
     if (follow && active?.kind === 'method' && mode !== 'calls') show('calls')
@@ -566,7 +575,7 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
             ':' +
             m.line +
             (m.impl ? ' · 구현 ' + m.impl.file + ':' + m.impl.line : '')
-          clickable(el, label, () => chooseMember(m, false))
+          clickable(el, label, (e) => chooseMember(m, false, e?.detail === 2))
         })
       }
     }
@@ -779,7 +788,9 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
       group.find((t) => t.name === old?.name) ||
       group.find((t) => t.kind !== 'module' && t.members.length) ||
       group[0]
-    active = type?.members.find((m) => m.name === oldMember?.name && m.line === oldMember.line)
+    active = type?.members.find(
+      (m) => m.name === oldMember?.name && m.line === oldMember.line && m.args === oldMember.args,
+    )
     if (mode === 'calls' && !type?.methods.length) mode = 'class'
     render()
     if (document.activeElement === search) find()
@@ -859,18 +870,44 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     units.set(target, current)
     rebuild()
   }
+  async function parseBuffer(token) {
+    const current = await call('parse', { file, text: readEditor() })
+    if (token !== lastParse || parsed === token) return
+    parsed = token
+    units.set(file, current)
+    rebuild()
+    onCursor(cursor, undefined, selectedColumn)
+  }
   function changed() {
     semantics.clear()
     const token = ++lastParse
     clearTimeout(parseTimer)
-    parseTimer = setTimeout(async () => {
-      const current = await call('parse', { file, text: readEditor() })
-      if (token !== lastParse) return
-      parsed = token
-      units.set(file, current)
-      rebuild()
-      onCursor(cursor)
-    }, 340)
+    parseTimer = setTimeout(() => parseBuffer(token), 340)
+  }
+  async function goToFunction(origin) {
+    const token = lastParse
+    if (parsed !== token) {
+      clearTimeout(parseTimer)
+      await parseBuffer(token)
+    }
+    if (file !== origin.file || token !== lastParse) return
+    const edge = functionAt(idx, origin)
+    if (loading && !edge?.target) return notify('솔루션을 분석 중입니다. 잠시 후 F12를 다시 누르세요.')
+    if (!edge?.target) {
+      if (edge?.options?.length)
+        return window.dispatchEvent(new CustomEvent('inspectCalls', { detail: [edge] }))
+      return notify('솔루션에서 함수 정의를 찾지 못했습니다.')
+    }
+    const { c, m } = edge.target
+    const dest = m.impl || m
+    if (!dest.body) notify('구현을 찾지 못해 선언으로 이동했습니다.')
+    if (maps.enabled() && maps.snapshot().view === 'flowView' && dest.body) return maps.visit(c, m, origin)
+    if (await jump(dest, true, origin)) {
+      if (maps.enabled()) {
+        maps.found(m)
+        render()
+      } else if (mode === 'detail') focusMember(c, m)
+    }
   }
   const show = (m) => {
     mode = m
@@ -1039,6 +1076,7 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
   return {
     context: () => ({ ...context(), report }),
     visit: maps.visit,
+    goToFunction,
     openProject,
     bookmark: historyEntry,
     restore: (entry) => travel([entry], history),

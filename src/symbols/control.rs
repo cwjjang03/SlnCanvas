@@ -164,38 +164,36 @@ fn matching<'a>(
     s: &str,
     line: usize,
     name: &str,
+    column: Option<usize>,
     depth: u32,
 ) -> Option<(Node<'a>, Node<'a>)> {
     if depth > 90 || ln(root) > line || root.end_position().row + 1 < line {
         return None;
     }
-    if ln(root) == line
-        && matches!(
-            root.kind(),
-            "function_definition"
-                | "method_declaration"
-                | "constructor_declaration"
-                | "destructor_declaration"
-                | "local_function_statement"
-        )
-    {
+    if matches!(
+        root.kind(),
+        "function_definition"
+            | "method_declaration"
+            | "constructor_declaration"
+            | "destructor_declaration"
+            | "local_function_statement"
+    ) {
         let decl = root
             .child_by_field_name("declarator")
-            .and_then(function_decl)
-            .unwrap_or(root);
-        let ident = if root == decl {
-            field(root, "name", s).to_owned()
-        } else {
-            simple(decl, s)
-        };
-        if (ident == name || ident.rsplit("::").next() == Some(name))
+            .and_then(function_decl);
+        if let Some(id) = method_identifier(root, decl)
+            && column.map_or_else(
+                || ln(root) == line,
+                |col| ln(id) == line && id.start_position().column == col,
+            )
+            && text(id, s) == name
             && let Some(b) = root.child_by_field_name("body")
         {
             return Some((root, b));
         }
     }
     for ch in kids(root) {
-        if let Some(found) = matching(ch, s, line, name, depth + 1) {
+        if let Some(found) = matching(ch, s, line, name, column, depth + 1) {
             return Some(found);
         }
     }
@@ -417,9 +415,15 @@ impl Builder<'_> {
     }
 }
 
-pub fn blueprint(file: &str, src: &str, name: &str, line: usize) -> Result<Flow> {
+pub fn blueprint(
+    file: &str,
+    src: &str,
+    name: &str,
+    line: usize,
+    column: Option<usize>,
+) -> Result<Flow> {
     let (code, tree) = syntax(file, src)?;
-    let Some((f, body)) = matching(tree.root_node(), &code, line, name, 0) else {
+    let Some((f, body)) = matching(tree.root_node(), &code, line, name, column, 0) else {
         bail!("해당 위치에서 함수 본문을 찾지 못했습니다. 다시 분석해 주세요.")
     };
     let mut b = Builder {
@@ -440,6 +444,10 @@ pub fn blueprint(file: &str, src: &str, name: &str, line: usize) -> Result<Flow>
         0,
     );
     let start = b.push(f, "시작", &format!("{name}()"), Some(first));
+    if let Some(col) = column {
+        b.nodes[start].line = line;
+        b.nodes[start].column = col;
+    }
     Ok(Flow {
         nodes: b.nodes,
         start,
@@ -451,12 +459,19 @@ pub fn blueprint(file: &str, src: &str, name: &str, line: usize) -> Result<Flow>
 mod tests {
     use super::*;
     #[test]
+    fn pick_exact_overload_on_a_shared_line() {
+        let code = "class A { void Run() { X(); } void Run(int n) { Y(); } }";
+        let f = blueprint("A.cs", code, "Run", 1, code.rfind("Run")).unwrap();
+        assert_eq!(f.nodes[f.nodes[f.start].links[0].0].label, "Y();");
+    }
+    #[test]
     fn short_circuit_and_early_return() {
         let f = blueprint(
             "A.cpp",
             "void A::Tick() { if(done || !Ready()) return; done=true; Send(); }",
             "Tick",
             1,
+            None,
         )
         .unwrap();
         let a = &f.nodes[f.nodes[f.start].links[0].0];
@@ -474,6 +489,7 @@ mod tests {
             "class X { void Run(){ if (x && !y) Send(); else Wait(); Done(); } }",
             "Run",
             1,
+            None,
         )
         .unwrap();
         let a = &f.nodes[f.nodes[f.start].links[0].0];
@@ -490,7 +506,7 @@ mod tests {
     }
     #[test]
     fn switch_and_fallthrough() {
-        let f=blueprint("Foo.cpp","void X::Run(){ switch(n){ case 0: Add(); case 1: Save(); break; default: return; } Done(); }","Run",1).unwrap();
+        let f=blueprint("Foo.cpp","void X::Run(){ switch(n){ case 0: Add(); case 1: Save(); break; default: return; } Done(); }","Run",1,None).unwrap();
         let select = &f.nodes[f.nodes[f.start].links[0].0];
         assert_eq!(select.links.len(), 3);
         let add = &f.nodes[select.links[0].0];
@@ -506,6 +522,7 @@ mod tests {
             "class A { void Run(){while (Alive){if(Pause)continue; break;} Work();} }",
             "Run",
             1,
+            None,
         )
         .unwrap();
         let cond = f.nodes[f.start].links[0].0;

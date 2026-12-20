@@ -22,6 +22,8 @@ pub struct Member {
     line: usize,
     end: usize,
     body: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name_pos: Option<(usize, usize)>,
     calls: BTreeSet<String>,
     invocations: Vec<Invocation>,
     qualified: Vec<(String, String, usize, usize)>,
@@ -145,8 +147,7 @@ fn clean_cpp(src: &str) -> String {
     }
     String::from_utf8(b).unwrap()
 }
-fn simple(n: Node, s: &str) -> String {
-    let mut cursor = n;
+fn simple_node(mut cursor: Node) -> Node {
     for _ in 0..15 {
         if let Some(inner) = cursor
             .child_by_field_name("declarator")
@@ -161,7 +162,10 @@ fn simple(n: Node, s: &str) -> String {
             break;
         }
     }
-    text(cursor, s).to_owned()
+    cursor
+}
+fn simple(n: Node, s: &str) -> String {
+    text(simple_node(n), s).to_owned()
 }
 fn access(n: Node, s: &str, default: &'static str) -> &'static str {
     for k in kids(n).into_iter().filter(|v| v.kind() == "modifier") {
@@ -320,13 +324,15 @@ fn declarators(n: Node) -> Vec<Node> {
     let mut c = n.walk();
     n.children_by_field_name("declarator", &mut c).collect()
 }
+// The identifier may follow attributes, a multiline return type or a C++ qualifier.
+fn method_identifier<'a>(n: Node<'a>, decl: Option<Node<'a>>) -> Option<Node<'a>> {
+    decl.map(simple_node)
+        .or_else(|| n.child_by_field_name("name"))
+}
 fn method(n: Node, decl: Option<Node>, s: &str, acc: &'static str) -> Member {
     let d = decl.unwrap_or(n);
-    let name = if decl.is_some() {
-        simple(d, s)
-    } else {
-        field(n, "name", s).into()
-    };
+    let identifier = method_identifier(n, decl);
+    let name = identifier.map_or("", |node| text(node, s)).to_owned();
     let ty = if let Some(t) = n.child_by_field_name("returns") {
         text(t, s)
     } else {
@@ -336,6 +342,7 @@ fn method(n: Node, decl: Option<Node>, s: &str, acc: &'static str) -> Member {
     let mut member = Member {
         name,
         kind: "method",
+        name_pos: identifier.map(|node| (ln(node), node.start_position().column)),
         ty: tidy(ty),
         args: tidy(field(d, "parameters", s)),
         access: acc,
@@ -802,6 +809,30 @@ mod tests {
         .unwrap();
         assert_eq!(u.classes[0].members[0].ty, "Service");
         assert_eq!(u.classes[0].members[1].invocations[0].receiver, "api");
+    }
+    #[test]
+    fn method_identifier_positions_are_exact() {
+        for (file, code, name, row) in [
+            (
+                "a.cs",
+                "class A {\n [Obsolete]\n public void 실행() {} }",
+                "실행",
+                3,
+            ),
+            ("a.cpp", "void\n Counter::Add() {}", "Add", 2),
+            (
+                "a.h",
+                "class A { void Tick(); void Tick(int); };",
+                "Tick",
+                1,
+            ),
+        ] {
+            let unit = parse(file, code).unwrap();
+            let m = unit.classes[0].members.last().unwrap();
+            let col = code.lines().nth(row - 1).unwrap().rfind(name).unwrap();
+            assert_eq!(m.name_pos, Some((row, col)));
+            assert_eq!(m.name, name);
+        }
     }
     #[test]
     fn receiver() {

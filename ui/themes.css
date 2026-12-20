@@ -231,7 +231,6 @@
   --symbol6: #8ecbf2;
   --symbol7: #fab495;
   --jump: color-mix(in srgb, var(--type) 8%, var(--page));
-  --jumpToken: color-mix(in srgb, var(--type) 13%, transparent);
 }
 [data-palette='mocha'] {
   --page: #241b19;
@@ -367,11 +366,23 @@
   color: var(--fg);
   background: var(--selection);
 }
-#editor .cm-jumpLine {
+#editor .cm-jumpLine,
+#editor .cm-tokenLine {
+  background: var(--jump);
   box-shadow: inset 3px 0 var(--type);
 }
-#editor .cm-jumpToken {
-  box-shadow: 0 1px var(--type);
+#editor .cm-content :is(.cm-selectedToken, .cm-jumpToken) {
+  background: var(--type);
+  box-shadow: 0 0 0 1px var(--type);
+  border-radius: 2px;
+}
+#editor .cm-content :is(.cm-selectedToken, .cm-jumpToken),
+#editor .cm-content :is(.cm-selectedToken, .cm-jumpToken) * {
+  color: var(--page) !important;
+}
+#editor .cm-content .cm-selectionMatch {
+  background: color-mix(in srgb, var(--type) 15%, transparent);
+  box-shadow: inset 0 -1px var(--type);
 }
 
 /* Theme the rendered SVG in place. Exported Mermaid stays portable. */

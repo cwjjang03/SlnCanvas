@@ -1216,15 +1216,6 @@ body.noTree #explorer,
   font-family: var(--editor-family);
   line-height: 1.58;
 }
-#editor .cm-jumpLine {
-  background: var(--jump);
-  box-shadow: inset 3px 0 var(--primary);
-}
-#editor .cm-jumpToken {
-  background: var(--jumpToken);
-  box-shadow: 0 1px var(--primary);
-  border-radius: 2px;
-}
 #fontOptions {
   padding: 0 7px;
   font: 600 16px 'Segoe UI';

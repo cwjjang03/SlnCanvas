@@ -5,6 +5,12 @@ const dictionary = Object.fromEntries(
     .map((v) => v.split('|')),
 )
 Object.assign(dictionary, {
+  '현재 함수 구현으로 이동 · 코드에서 F12로 함수 정의 열기':
+    'Open implementation · F12 to go to the function at the cursor',
+  '함수 이름에 커서를 놓으세요.': 'Place the cursor on a function name.',
+  '솔루션을 분석 중입니다. 잠시 후 F12를 다시 누르세요.': 'Indexing the solution. Try F12 again shortly.',
+  '솔루션에서 함수 정의를 찾지 못했습니다.': 'No function definition found in this solution.',
+  '구현을 찾지 못해 선언으로 이동했습니다.': 'Opened the declaration because no implementation was found.',
   업데이트: 'Updates',
   '업데이트 적용 중…': 'Applying update…',
   '구문 색상': 'Syntax colors',

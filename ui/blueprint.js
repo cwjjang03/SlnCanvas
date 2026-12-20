@@ -166,36 +166,48 @@ export function blueprint({
     decoder = new TextDecoder()
   // Resolve a clicked word against the source, including repeated names on
   // the same line. Captions can be shortened and whitespace-normalized.
-  function codeLabel(label) {
+  function codeLabel(node) {
+    const { label } = node
     const code = make('code')
-    const names = /[\p{L}_][\p{L}\p{N}_]*/gu
-    let offset = 0
-    for (const match of label.matchAll(names)) {
+    // Match UTF-16 caption indices to source bytes. Stop at the first mismatch
+    // so a truncated caption can't accidentally jump to a later identifier.
+    let offset = 0,
+      index = 0
+    const words = new Map()
+    for (const match of label.matchAll(/[\p{L}_][\p{L}\p{M}\p{N}_]*/gu)) {
       const word = make('span', 'flowWord', match[0])
-      word.dataset.offset = match.index
+      words.set(match.index, word)
       code.append(label.slice(offset, match.index), word)
       offset = match.index + match[0].length
     }
     code.append(label.slice(offset))
-    return code
-  }
-  function clickedWord(e, node, target) {
-    const word = e.target.closest('.flowWord')
-    if (!word || !node.line) return target
-    const prefix = node.label.slice(0, Number(word.dataset.offset)).replace(/\s/g, '')
-    let pos = 0
-    for (let line = node.line; line <= node.end && line <= node.line + 200; line++) {
+    scan: for (let line = node.line; line <= node.end && line <= node.line + 200; line++) {
       const row = lines[line - 1] || ''
       const begin =
         line === node.line ? decoder.decode(encoder.encode(row).subarray(0, node.column)).length : 0
       for (let i = begin; i < row.length; i++) {
         if (/\s/.test(row[i])) continue
-        if (pos === prefix.length && row.startsWith(word.textContent, i))
-          return { ...target, name: word.textContent, line, column: encoder.encode(row.slice(0, i)).length }
-        if (prefix[pos++] !== row[i]) return target
+        while (index < label.length && /\s/.test(label[index])) index++
+        if (label[index] !== row[i]) break scan
+        const word = words.get(index++)
+        if (word && row.startsWith(word.textContent, i)) {
+          word.dataset.line = line
+          word.dataset.column = encoder.encode(row.slice(0, i)).length
+        }
       }
     }
-    return target
+    return code
+  }
+  function clickedWord(e, target) {
+    const word = e.target.closest('.flowWord[data-column]')
+    if (!word) return target
+    return {
+      ...target,
+      name: word.textContent,
+      line: +word.dataset.line,
+      column: +word.dataset.column,
+      selectToken: e.detail === 2,
+    }
   }
   const ids = [...reachable(nodes, start, new Map())]
   const vars = variables(c).filter((v) => v.sites.some((s) => s.body === body && s.column != null))
@@ -450,10 +462,11 @@ export function blueprint({
         label,
       }
       const b = action('flowBlock ' + tone, '', (e) =>
-        variable ? track(selectedData.key) : go(clickedWord(e, node, target)),
+        variable ? track(selectedData.key) : go(clickedWord(e, target)),
       )
       if (!variable) {
         b.dataset.block = el.id
+        b.dataset.end = node.end || node.line
         tagTarget(b, target)
         if (node.end === node.line) b.dataset.until = node.until
       }
@@ -479,7 +492,7 @@ export function blueprint({
       } else
         b.append(
           header,
-          variable ? make('code', '', label) : codeLabel(label),
+          variable ? make('code', '', label) : codeLabel(node),
           make('span', 'flowExplain', title),
         )
       world.append(b)

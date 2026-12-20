@@ -29,7 +29,20 @@ const jumpField = StateField.define({
   },
   provide: (field) => EditorView.decorations.from(field),
 })
-export function revealLine(view, line, name, byteColumn) {
+// Highlight the actual CodeMirror selection without changing copy, drag or undo behavior.
+const tokenSelection = EditorView.decorations.compute(['doc', 'selection'], (state) => {
+  const range = state.selection.main
+  if (range.empty || range.to - range.from > 256 || state.selection.ranges.length !== 1)
+    return Decoration.none
+  const row = state.doc.lineAt(range.from)
+  if (range.to > row.to) return Decoration.none
+  return Decoration.set([
+    Decoration.line({ class: 'cm-tokenLine' }).range(row.from),
+    Decoration.mark({ class: 'cm-selectedToken' }).range(range.from, range.to),
+  ])
+})
+
+export function revealLine(view, line, name, byteColumn, selectToken = false) {
   const row = view.state.doc.line(Math.max(1, Math.min(line, view.state.doc.lines)))
   // Tree-sitter columns are UTF-8 bytes. CodeMirror offsets are UTF-16 code units.
   const start =
@@ -47,7 +60,7 @@ export function revealLine(view, line, name, byteColumn) {
   const ranges = [Decoration.line({ class: 'cm-jumpLine' }).range(row.from)]
   if (col >= 0) ranges.push(Decoration.mark({ class: 'cm-jumpToken' }).range(pos, pos + name.length))
   view.dispatch({
-    selection: { anchor: pos },
+    selection: selectToken && col >= 0 ? { anchor: pos + name.length, head: pos } : { anchor: pos },
     effects: [
       highlight.of(Decoration.set(ranges, true)),
       EditorView.scrollIntoView(pos, { y: 'center', x: 'nearest', xMargin: 50 }),
@@ -58,7 +71,7 @@ export function revealLine(view, line, name, byteColumn) {
 export function editorDisplay(colors, language) {
   original = colors
   $('editor').dataset.language = language
-  return [vocabulary, palette.of(theme()), jumpField]
+  return [vocabulary, palette.of(theme()), jumpField, tokenSelection]
 }
 export function restoreDisplay(view, language) {
   $('editor').dataset.language = language

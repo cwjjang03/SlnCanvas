@@ -191,7 +191,7 @@ async function applyUpdate(version) {
 studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare, applyUpdate })
 localize()
 
-async function openLine(path, line, name, column) {
+async function openLine(path, line, name, column, selectToken) {
   if (!model) return false
   const i = model.projects[index]?.files.includes(path)
     ? index
@@ -200,7 +200,7 @@ async function openLine(path, line, name, column) {
   if (file !== path) await navigate(i, path)
   if (file !== path || !view) return false
   if (document.body.classList.contains('bigGraph')) full('bigGraph')
-  revealLine(view, line, name, column)
+  revealLine(view, line, name, column, selectToken)
   return true
 }
 async function unshare() {
@@ -371,7 +371,11 @@ function updateText(changed = true) {
   const line = state.doc.lineAt(cur.head)
   $('pos').textContent = '줄 ' + line.number + ', 열 ' + (cur.head - line.from + 1)
   if (changed) flow.changed()
-  flow.onCursor(line.number)
+  const column =
+    !cur.empty && cur.from >= line.from && cur.to <= line.to
+      ? new TextEncoder().encode(state.sliceDoc(line.from, cur.from)).length
+      : undefined
+  flow.onCursor(line.number, undefined, column)
 }
 function docArgs() {
   return { solution: model.path, project: index, file }
@@ -793,10 +797,37 @@ split.onpointermove = (e) => {
 }
 split.onlostpointercapture = () => document.body.classList.remove('resizing')
 split.ondblclick = () => document.body.style.removeProperty('--codeW')
+
+function goToFunction() {
+  if (!view || switching || saving) return
+  const { state } = view
+  const selection = state.selection.main
+  const word = selection.empty ? state.wordAt(selection.head) : selection
+  if (!word || word.to - word.from > 256) return notify('함수 이름에 커서를 놓으세요.')
+  const name = state.sliceDoc(word.from, word.to)
+  if (!/^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(name)) return notify('함수 이름에 커서를 놓으세요.')
+  const row = state.doc.lineAt(word.from)
+  const column = new TextEncoder().encode(state.sliceDoc(row.from, word.from)).length
+  return flow.goToFunction({ file, name, line: row.number, column })
+}
 window.addEventListener(
   'keydown',
   (e) => {
     if (document.querySelector('dialog[open]')) return
+    if (
+      e.key === 'F12' &&
+      !e.ctrlKey &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      view &&
+      !e.target.closest?.('input, select, textarea, [contenteditable="true"]:not(.cm-content)')
+    ) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) goToFunction()
+      return
+    }
     if (e.key === 'Escape') {
       $('recentList').hidden = true
       if (document.activeElement === $('filter')) $('clear').click()

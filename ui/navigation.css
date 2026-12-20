@@ -1,4 +1,10 @@
-.flowWord:hover {
+.flowWord.selectedWord {
+  color: var(--bg);
+  background: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  border-radius: 2px;
+}
+.flowWord:hover:not(.selectedWord) {
   text-decoration: underline;
   text-underline-offset: 2px;
   color: var(--primary);

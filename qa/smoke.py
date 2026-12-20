@@ -99,6 +99,42 @@ def smoke(p,folder):
     assert 'unsaved' in q('.cm-content').inner_text()
     print('PASS C# class diagram, fields, methods, calls, locals, search, live updates, save, external refresh and conflict protection')
 
+    # The buffer is deliberately unsaved. One line has two different targets and UTF-8 text.
+    code=('class Demo {\n  int Run() { /* 한글 */ return Read() + Read(1); }\n'
+          '  [Obsolete]\n  int Read() => 1; int Read(int x) => x;\n'
+          '  void Try() { Pick(1); }\n  void Pick(int x) {}\n  void Pick(double x) {}\n'
+          '  // Read()\n}')
+    q('.cm-content').click()
+    p.keyboard.press('Control+a')
+    p.keyboard.insert_text(code)
+    p.keyboard.press('Control+Home')
+    p.keyboard.press('ArrowDown')
+    p.keyboard.press('End')
+    for _ in range(6):p.keyboard.press('ArrowLeft')
+    p.keyboard.press('F12')
+    expect(q('#pos')).to_have_text('줄 4, 열 '+str(code.splitlines()[3].rindex('Read')+1))
+    expect(q('.cm-jumpToken')).to_have_text('Read')
+    p.keyboard.press('Alt+ArrowLeft')
+    expect(q('#pos')).to_have_text('줄 2, 열 '+str(code.splitlines()[1].rindex('Read')+1))
+    q('.cm-line').filter(has_text='return Read').get_by_text('Read',exact=True).first.dblclick()
+    p.keyboard.press('F12')
+    expect(q('#pos')).to_have_text('줄 4, 열 7')
+    q('.cm-line').filter(has_text='Try()').get_by_text('Pick',exact=True).last.dblclick()
+    p.keyboard.press('F12')
+    expect(q('#toolBody .subRow')).to_have_count(2)
+    q('#toolBody .subRow').filter(has_text='double').click()
+    expect(q('#pos')).to_have_text('줄 7, 열 8')
+    q('.cm-line').filter(has_text='// Read').dblclick()
+    p.keyboard.press('Control+End')
+    p.keyboard.press('ArrowUp')
+    p.keyboard.press('End')
+    for _ in range(3):p.keyboard.press('ArrowLeft')
+    p.keyboard.press('F12')
+    expect(q('#toast')).to_contain_text('함수 정의를 찾지 못했습니다.')
+    expect(q('#pos')).to_contain_text('줄 8,')
+    assert path.read_text(encoding='utf-8')=='public class Price { public int Conflict; }'
+    print('PASS unsaved F12, Unicode, same-line arity, attributes, overload picker and comment exclusion')
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=tmp,prefix='classes-') as t:
         folder=Path(t)/'테스트 코드'
