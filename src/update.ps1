@@ -1,5 +1,6 @@
 # Embedded by Rust. All paths arrive as data, never as PowerShell source.
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $ProgressPreference = 'SilentlyContinue'
 $repo = 'cwjjang03/SlnCanvas'
 $version = $env:SLNCANVAS_NEXT

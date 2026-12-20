@@ -1,5 +1,7 @@
 # 0.7.0
 
+- Windows update checks now use the system PowerShell modules even when launched from a PowerShell 7 environment. If build 0.7.0.5 reports a missing cmdlet during installation, download the latest EXE once.
+
 - Run one Windows executable with built-in MCP mode, analyzer helper and third-party notices.
 - Check for GitHub releases on startup, every five minutes or on demand. Approve an update to verify the download, handle unsaved edits and restart with the open solution.
 - Publish checked Windows builds from main with a unique fourth version component.

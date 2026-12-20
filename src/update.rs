@@ -81,6 +81,12 @@ fn helper(operation: &str) -> Result<Command> {
     let system = PathBuf::from(env::var_os("SystemRoot").context("SystemRoot missing")?);
     let mut ps = Command::new(system.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
     ps.creation_flags(0x08000000)
+        // PowerShell 7 can pass its own module paths to a child running Windows PowerShell 5.1.
+        // Load the matching, built-in cmdlets regardless of how the GUI was started.
+        .env(
+            "PSModulePath",
+            system.join(r"System32\WindowsPowerShell\v1.0\Modules"),
+        )
         .current_dir(system.join("System32"))
         .args([
             "-NoProfile",
@@ -182,6 +188,23 @@ mod tests {
         json!({"tag_name":"v0.7.0.10","draft":false,"prerelease":false,
         "assets":[{"name":FILE,"state":"uploaded","size":3,
         "digest":format!("sha256:{:x}",Sha256::digest(b"abc"))}]})
+    }
+
+    #[test]
+    fn windows_verifier_rejects_a_changed_file_before_replacing() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let file = temp.path().join(FILE);
+        let installed = temp.path().join("installed.exe");
+        fs::write(&file, b"altered")?;
+        fs::write(&installed, b"original")?;
+        let result = run(helper("apply")?
+            .env("SLNCANVAS_APP", &installed)
+            .env("SLNCANVAS_HASH", "0".repeat(64))
+            .env("SLNCANVAS_FILE", &file));
+        let message = result.unwrap_err().to_string();
+        assert!(message.contains("Downloaded file changed"), "{message}");
+        assert_eq!(fs::read(installed)?, b"original");
+        Ok(())
     }
 
     #[test]
