@@ -106,7 +106,16 @@ function viewport() {
     },
   }
 }
-export function graph({ call, notify, openLine, openProject, readEditor, readSelection, onSymbols }) {
+export function graph({
+  call,
+  notify,
+  openLine,
+  openProject,
+  resolvePoint,
+  readEditor,
+  readSelection,
+  onSymbols,
+}) {
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
@@ -413,6 +422,17 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
         if (matched && (!memberName || matched.m.name === memberName)) break
       }
     if (!matched) {
+      const cls = group.find(
+        (t) => t.file === file && t.line === line && (!memberName || t.name === memberName),
+      )
+      if (cls && (cls !== type || mode === 'calls')) {
+        type = cls
+        active = null
+        page = 0
+        if (mode === 'calls') mode = 'class'
+        render()
+        return
+      }
       if (mode !== 'calls') active = null
       details()
       return
@@ -884,19 +904,60 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     clearTimeout(parseTimer)
     parseTimer = setTimeout(() => parseBuffer(token), 340)
   }
-  async function goToFunction(origin) {
+  async function ensureEngine(path) {
+    const engine = model.projects.at(-1)
+    if (!engine?.engine || !path.startsWith('UE:/')) return false
+    if (engine.files.includes(path) && units.has(path)) return true
+    const ticket = epoch
+    const list = await call('engineUnits', { solution: model.path, file: path })
+    if (ticket !== epoch) return false
+    for (const unit of list) {
+      if (!units.has(unit.file)) units.set(unit.file, unit)
+      if (!engine.files.includes(unit.file)) engine.files.push(unit.file)
+    }
+    rebuild()
+    return true
+  }
+  async function ready() {
     const token = lastParse
-    if (parsed !== token) {
+    if (file && parsed !== token) {
       clearTimeout(parseTimer)
       await parseBuffer(token)
     }
-    if (file !== origin.file || token !== lastParse) return
-    const edge = functionAt(idx, origin)
+    return token === lastParse
+  }
+  async function goToFunction(origin) {
+    if (!(await ready()) || file !== origin.file) return
+    let edge = functionAt(idx, origin)
     if (loading && !edge?.target) return notify('솔루션을 분석 중입니다. 잠시 후 F12를 다시 누르세요.')
+    if (!edge?.target) {
+      const include = units.get(file)?.includes?.find(([, line]) => line === origin.line)?.[0]
+      if (await resolvePoint(origin, edge, include)) return
+      edge = functionAt(idx, origin) || edge
+    }
     if (!edge?.target) {
       if (edge?.options?.length)
         return window.dispatchEvent(new CustomEvent('inspectCalls', { detail: [edge] }))
       return notify('솔루션에서 함수 정의를 찾지 못했습니다.')
+    }
+    const initial = edge.target
+    if (!initial.m.impl && !initial.m.body && initial.m.file.startsWith('UE:/')) {
+      const key = initial.c.name + '::' + initial.m.name
+      const token = lastParse
+      notify('엔진 구현 검색 중…')
+      const data = await call('engineSearch', {
+        mode: 'implementation',
+        solution: model.path,
+        file: initial.m.file,
+        query: key,
+      })
+      for (const hit of data.hits) {
+        if (token !== lastParse) return
+        await ensureEngine(hit.file)
+      }
+      if (token !== lastParse) return
+      edge = functionAt(idx, origin)
+      if (!edge?.target) return notify('솔루션에서 함수 정의를 찾지 못했습니다.')
     }
     const { c, m } = edge.target
     const dest = m.impl || m
@@ -1077,6 +1138,8 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
     context: () => ({ ...context(), report }),
     visit: maps.visit,
     goToFunction,
+    ensureEngine,
+    ready,
     openProject,
     bookmark: historyEntry,
     restore: (entry) => travel([entry], history),
@@ -1108,6 +1171,7 @@ export function graph({ call, notify, openLine, openProject, readEditor, readSel
       if (file && (sln.projects[i].files.includes(file) || Object.hasOwn(buffers(), file)))
         next.set(file, await call('parse', { file, text: readEditor() }))
       if (ticket !== epoch) return
+      for (const [path, unit] of units) if (path.startsWith('UE:/') && !next.has(path)) next.set(path, unit)
       units = next
       reportIndex(data.report)
       loading = false

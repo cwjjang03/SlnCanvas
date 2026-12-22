@@ -1,3 +1,10 @@
+# 0.8.0
+
+- Browse a locally installed Unreal Engine and plugin sources read only. Detect the engine from the project or select it manually.
+- Navigate between declarations, overrides, base types, implementers, included headers and C++ implementations. Inspect callers, member pointers and variable access beside the editor.
+- Explore a focused module map from Build.cs rules or follow project references and static calls in other solutions.
+- Add headless checks with a self-contained, synthetic engine fixture.
+
 # 0.7.1
 
 - Highlight double-clicked code in the editor and Flow diagram, with a distinct mark for other matches.

@@ -80,6 +80,15 @@
             구현
           </button>
         </div>
+        <nav id="navActions" aria-label="코드 탐색">
+          <button id="findUsages" title="사용처 찾기 (Alt+F7 / Shift+F12)">
+            <i data-i="search"></i>사용처
+          </button>
+          <button id="goParent" title="부모 선언으로 이동 (Ctrl+U)"><i data-i="up"></i>부모</button>
+          <button id="hierarchy" title="상속 계층과 재정의 (Ctrl+H)"><i data-i="branch"></i>계층</button>
+          <button id="architecture" title="모듈 의존성 (Ctrl+Alt+A)"><i data-i="layers"></i>구조도</button>
+          <button id="engine" title="Unreal Engine (Ctrl+Alt+E)"><i data-i="cpu"></i>UE 소스</button>
+        </nav>
         <div id="editor"><span class="empty">왼쪽에서 편집할 파일을 선택하세요.</span></div>
         <div id="diskChange" hidden>
           디스크에서 파일이 바뀌었습니다. 편집 내용은 유지됩니다. <button id="reloadDisk">다시 열기</button>
@@ -87,6 +96,7 @@
       </section>
       <div id="split" title="패널 크기 조정 · 두 번 클릭해 초기화"></div>
       <section id="graph">
+        <aside id="inspector" hidden aria-label="코드 탐색"></aside>
         <div class="paneTitle">
           <button class="icon" hidden id="showTree" title="탐색기 표시 (Ctrl+B)">
             <i data-i="panel"></i>

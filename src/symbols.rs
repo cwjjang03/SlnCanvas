@@ -26,6 +26,8 @@ pub struct Member {
     name_pos: Option<(usize, usize)>,
     calls: BTreeSet<String>,
     invocations: Vec<Invocation>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    addresses: Vec<(String, String, usize, usize)>,
     qualified: Vec<(String, String, usize, usize)>,
     sites: BTreeMap<String, usize>,
     uses: BTreeMap<String, Vec<usize>>,
@@ -230,6 +232,23 @@ fn scan_body(n: Node, s: &str, m: &mut Member, depth: u32) {
         });
     }
     match n.kind() {
+        "pointer_expression" if text(n, s).starts_with('&') => {
+            // Delegate bindings and timers frequently take a member's address.
+            if let Some(q) = n.child_by_field_name("argument")
+                && q.kind() == "qualified_identifier"
+                && let (Some(owner), Some(name)) = (
+                    q.child_by_field_name("scope"),
+                    q.child_by_field_name("name"),
+                )
+            {
+                m.addresses.push((
+                    tidy(text(owner, s)),
+                    tidy(text(name, s)),
+                    ln(name),
+                    name.start_position().column,
+                ));
+            }
+        }
         "call_expression" | "invocation_expression" => {
             if let Some(fun) = n.child_by_field_name("function") {
                 let v = fun
@@ -677,6 +696,16 @@ pub fn parse(file: &str, src: &str) -> Result<Unit> {
     parse_unit(file, src, false)
 }
 
+impl Unit {
+    pub fn implements(&self, owner: &str, method: &str) -> bool {
+        self.classes.iter().any(|c| {
+            c.kind == "impl"
+                && c.name == owner
+                && c.members.iter().any(|m| m.name == method && m.body)
+        })
+    }
+}
+
 pub fn editor_parse(file: &str, src: &str) -> Result<Unit> {
     parse_unit(file, src, true)
 }
@@ -878,6 +907,17 @@ int32 Current = 0;
         assert_eq!(impls.classes[0].name, "UClock");
         assert!(f.calls.contains("Refresh") && f.uses.contains_key("Current"));
         assert_eq!(f.locals[0].0, "value");
+    }
+    #[test]
+    fn member_address_is_not_a_call() {
+        let u = parse(
+            "Clock.cpp",
+            "void UClock::Start() { Bind(&UClock::Step); /* &UClock::Step */ }",
+        )
+        .unwrap();
+        let start = &u.classes[0].members[0];
+        assert_eq!(start.addresses, [("UClock".into(), "Step".into(), 1, 37)]);
+        assert!(!start.calls.contains("Step"));
     }
     #[test]
     fn include_and_notes() {

@@ -46,6 +46,7 @@ export function fileIcon(el, name) {
   el.textContent = lang === 'XML' ? '</>' : lang.length > 3 ? '{}' : lang
 }
 export function createEditor(file, text, changed, readOnly = false) {
+  readOnly ||= file.startsWith('UE:/')
   return new EditorView({
     parent: document.getElementById('editor'),
     doc: text,
@@ -58,7 +59,11 @@ export function createEditor(file, text, changed, readOnly = false) {
       syntax(file)[2](),
       EditorState.readOnly.of(readOnly),
       EditorView.editable.of(!readOnly),
-      EditorView.contentAttributes.of({ 'aria-label': '소스 코드', spellcheck: 'false' }),
+      EditorView.contentAttributes.of({
+        'aria-label': '소스 코드',
+        spellcheck: 'false',
+        ...(readOnly ? { tabindex: '0' } : {}),
+      }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged || u.selectionSet) changed(u.docChanged)
       }),

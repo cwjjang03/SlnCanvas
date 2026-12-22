@@ -9,6 +9,9 @@ import { fileIcon, createEditor, syntax } from './editor'
 import { setupDisplay, revealLine, restoreDisplay } from './appearance'
 import './themes.css'
 import './navigation.css'
+import { explorer } from './explore'
+import './explore.css'
+import { syntaxTree } from '@codemirror/language'
 
 const $ = (id) => document.getElementById(id)
 const el = (tag, cls = '', content = '') => {
@@ -103,6 +106,7 @@ const flow = graph({
   call,
   notify,
   openLine,
+  resolvePoint: (...args) => explore.resolve(...args),
   openProject: async (i, path) => {
     await navigate(i, path)
     if (index !== i || (path && file !== path)) return false
@@ -189,10 +193,22 @@ async function applyUpdate(version) {
   }
 }
 studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare, applyUpdate })
+const explore = explorer({
+  flow,
+  call,
+  notify,
+  buffers,
+  codePoint,
+  reload: () => load(model.path, true),
+  showGraph: () => {
+    if (document.body.classList.contains('bigCode')) full('bigCode')
+  },
+})
 localize()
 
 async function openLine(path, line, name, column, selectToken) {
   if (!model) return false
+  if (path.startsWith('UE:/') && !(await flow.ensureEngine(path))) return false
   const i = model.projects[index]?.files.includes(path)
     ? index
     : model.projects.findIndex((p) => p.files.includes(path))
@@ -211,6 +227,7 @@ async function unshare() {
   }
 }
 async function desktop() {
+  if (file?.startsWith('UE:/')) return notify('엔진 소스는 로컬 읽기 전용입니다.')
   if (!view) return notify('코드 파일을 먼저 여세요.')
   if (preference(flow.context()).provider !== 'codex')
     return notify('이 프로젝트에서 Codex 공유가 꺼져 있습니다.')
@@ -273,6 +290,7 @@ async function sync() {
     }
     const next = await call('scan', { solution: model.path, stamp: model.stamp })
     if (!next || switching || saving || model !== before) return
+    if (next.engine) next.projects.push(before.projects.at(-1))
     switching = true
     try {
       let activeChanged = false
@@ -324,7 +342,7 @@ async function sync() {
       model = next
       if (tabs.has(file)) index = tabs.get(file).i
       $('diskChange').hidden = !tabs.get(file)?.conflict
-      $('projectCount').textContent = '프로젝트 ' + model.projects.length
+      $('projectCount').textContent = '프로젝트 ' + model.projects.filter((p) => !p.engine).length
       $('edgeCount').textContent = '참조 ' + model.edges.length
       tree()
       titleInfo()
@@ -364,9 +382,11 @@ function updateText(changed = true) {
     ? '저장 중'
     : dirty
       ? '저장되지 않은 변경 사항'
-      : documentData.eol === '혼합'
-        ? '혼합 줄바꿈 · 읽기 전용'
-        : '저장됨'
+      : file.startsWith('UE:/')
+        ? 'UE · 읽기 전용'
+        : documentData.eol === '혼합'
+          ? '혼합 줄바꿈 · 읽기 전용'
+          : '저장됨'
   const cur = state.selection.main
   const line = state.doc.lineAt(cur.head)
   $('pos').textContent = '줄 ' + line.number + ', 열 ' + (cur.head - line.from + 1)
@@ -482,6 +502,7 @@ function tree(scroll = false) {
     row.title = p.path + (p.warning ? '\n' + p.warning : '')
     row.setAttribute('aria-expanded', expanded)
     row.onclick = (e) => {
+      if (p.engine && (!p.files.length || !a.contains(e.target))) return explore.run('engine')
       if (i === index || a.contains(e.target)) {
         if (expanded) opened.delete(i)
         else opened.add(i)
@@ -629,7 +650,8 @@ async function activate(i, f, initial = false) {
   if (initial) flow.refresh()
   await flow.load(model, i, file, view?.state.doc.toString() || '', discarded)
   if (view) updateText(false)
-  if (file) localStorage.setItem('active:' + model.path, JSON.stringify({ project: project.path, file }))
+  if (file && !project.engine)
+    localStorage.setItem('active:' + model.path, JSON.stringify({ project: project.path, file }))
 }
 async function navigate(i, f) {
   if (switching || saving || !model) return
@@ -663,6 +685,7 @@ async function load(path, refresh = false) {
     $('status').textContent = '솔루션 읽는 중…'
     $('refresh').disabled = true
     model = await call('open', { path })
+    explore.reset()
     dropTabs()
     await unshare()
     historyList = [model.path, ...historyList.filter((p) => p !== model.path)].slice(0, 7)
@@ -672,9 +695,18 @@ async function load(path, refresh = false) {
     $('projectCount').textContent = '프로젝트 ' + model.projects.length
     $('edgeCount').textContent = '참조 ' + model.edges.length
     $('filter').value = ''
+    if (model.engine)
+      model.projects.push({
+        name: 'Unreal Engine · ' + model.engine.label,
+        path: 'UE:/',
+        lang: 'C++',
+        engine: true,
+        files: [],
+        skipped: [],
+      })
     const recent = JSON.parse(localStorage.getItem('active:' + model.path) || 'null')
     let i = refresh
-      ? model.projects.findIndex((p) => p.path === prev)
+      ? model.projects.findIndex((p) => p.path === prev && !p.engine)
       : model.example
         ? model.projects.findIndex((p) => p.name === 'Orbit.Core')
         : -1
@@ -798,22 +830,43 @@ split.onpointermove = (e) => {
 split.onlostpointercapture = () => document.body.classList.remove('resizing')
 split.ondblclick = () => document.body.style.removeProperty('--codeW')
 
-function goToFunction() {
-  if (!view || switching || saving) return
+function codePoint(offset) {
+  if (!view) return
   const { state } = view
-  const selection = state.selection.main
-  const word = selection.empty ? state.wordAt(selection.head) : selection
-  if (!word || word.to - word.from > 256) return notify('함수 이름에 커서를 놓으세요.')
+  const sel = state.selection.main
+  const word = offset != null ? state.wordAt(offset) : sel.empty ? state.wordAt(sel.head) : sel
+  if (!word || word.to - word.from > 256) return
   const name = state.sliceDoc(word.from, word.to)
-  if (!/^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(name)) return notify('함수 이름에 커서를 놓으세요.')
+  if (!/^[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(name)) return
   const row = state.doc.lineAt(word.from)
-  const column = new TextEncoder().encode(state.sliceDoc(row.from, word.from)).length
-  return flow.goToFunction({ file, name, line: row.number, column })
+  const prefix = state.sliceDoc(row.from, word.from)
+  const column = new TextEncoder().encode(prefix).length
+  const literal = /comment|string/i.test(syntaxTree(state).resolveInner(word.from, 1).name)
+  return { file, name, line: row.number, column, prefix, literal }
 }
+function goToFunction(offset) {
+  if (!view || switching || saving) return
+  const point = codePoint(offset)
+  if (!point) return notify('함수 이름에 커서를 놓으세요.')
+  flow.goToFunction(point).catch((e) => notify(e.message))
+}
+$('editor').addEventListener(
+  'mousedown',
+  (e) => {
+    if (!e.ctrlKey || e.button !== 0 || !view || !e.target.closest('.cm-content')) return
+    const pos = view.posAtCoords({ x: e.clientX, y: e.clientY })
+    if (pos == null) return
+    e.preventDefault()
+    e.stopPropagation()
+    goToFunction(pos)
+  },
+  true,
+)
 window.addEventListener(
   'keydown',
   (e) => {
     if (document.querySelector('dialog[open]')) return
+    if (!switching && !saving && explore.key(e)) return
     if (
       e.key === 'F12' &&
       !e.ctrlKey &&

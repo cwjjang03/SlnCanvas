@@ -51,7 +51,7 @@ jobs:
           $env:SLNCANVAS_QA_BRIDGE=(Resolve-Path target/release/SlnCanvasQA.exe).Path
           $env:PYTHONUTF8='1'
           $env:LOCALAPPDATA=(New-Item -ItemType Directory -Force qa/tmp/profile).FullName
-          foreach ($name in @('smoke','layout','features','portable','local_ai','updates')){
+          foreach ($name in @('smoke','layout','features','navigation','portable','local_ai','updates')){
             python "qa/$name.py"
             if($LASTEXITCODE){exit $LASTEXITCODE}
           }

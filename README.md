@@ -32,9 +32,28 @@ Open a classic `.sln` or XML `.slnx` using Ctrl+O, drag and drop or a command-li
 - Export graphs as SVG or PNG. SVG uses embedded HTML and is best viewed in a browser. Mermaid source is also available. Bookmarks and wiki notes stay in this Windows user profile. Move notes between checkouts with JSON or the app's marked Markdown format. Reattach an old note by selecting its destination, then Wiki notes → Attach here. Exports may contain code, notes and relative paths.
 - The IDE action opens the saved file at a line with Rider, Visual Studio or VS Code. Select the executable on first use if needed.
 
+## Code navigation and Unreal Engine
+
+Click a result in the right pane to move the editor on the left. Esc closes the pane. Alt+Left returns to the previous location.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+F7 or Shift+F12 | Find callers, callees, C++ member pointers and variable reads and writes. |
+| Ctrl+U | Go to the base type or matching parent method. Choose between ambiguous candidates. |
+| Ctrl+H | View the parent, indexed descendants and matching member names. |
+| F12 or Ctrl+click | Open definitions, C++ implementations, `Super::` targets and included headers. |
+| Ctrl+Alt+A | Follow the module map from dependents through the selection to its dependencies. |
+| Ctrl+Alt+E | Search engine files, types, text or immediate subclasses. Try filtering paths by `Runtime/Engine/`. |
+
+SlnCanvas resolves the adjacent `.uproject` engine association through the Windows registry. For custom builds, use **UE source → Choose engine folder** and choose the installation directory, Engine or Engine/Source. The per-solution override lives under `%LOCALAPPDATA%\SlnCanvas\Engines`. Install engine source locally. The release includes no engine code.
+
+- Engine and plugin C++ and C# files open read only. SlnCanvas parses source pairs on demand. Ctrl+R reloads the solution and clears the in-memory engine catalog after external changes.
+- Usage analysis covers the indexed solution and loaded engine files. Unresolved calls with matching names are listed separately. **Search solution text** and **Search engine text** extend the search to case-sensitive occurrences including declarations and comments. Results are limited to 150. The initial engine type search can take some time to scan headers.
+- The module map reads literal public, private and dynamic module dependencies from `Build.cs` without running build scripts or evaluating conditions. Other solutions show project references and statically resolved calls.
+
 ## Analysis limits
 
-Tree-sitter indexes C# and C/C++ source across projects inside the solution folder. The app reads project XML as data. It skips external links and generated Intermediate sources. Conditional MSBuild evaluation, generated code, .slnf, runtime dispatch, reflection, macros and overloads may be incomplete. Other languages are editor-only. Uncertain calls expose the site and candidates. Syntax diagnostics are approximate.
+Tree-sitter indexes C# and C/C++ source across projects inside the solution folder. The app reads project XML as data. It skips external project links and generated Intermediate sources. A connected Unreal Engine is a separate read-only source root. Conditional MSBuild evaluation, generated code, .slnf, runtime dispatch, reflection, macros and overloads may be incomplete. Other languages are editor-only. Uncertain calls expose the site and candidates. Syntax diagnostics are approximate.
 
 Optional Resolve calls uses the .NET 9 SDK and the bundled helper for the current file. C# uses Roslyn with the available runtime references and a combined source compilation. C++ also needs clangd.exe on PATH. It operates on a temporary source copy without project flags or compilation databases. Results are temporary and invalidated when sources change. This does not execute project builds.
 

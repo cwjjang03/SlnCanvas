@@ -29,6 +29,8 @@ pub struct Solution {
     pub edges: BTreeSet<(usize, usize)>,
     #[serde(skip)]
     pub root: PathBuf,
+    #[serde(skip)]
+    pub engine: Option<std::sync::Arc<crate::unreal::Engine>>,
 }
 
 fn clean(path: &Path) -> PathBuf {
@@ -274,6 +276,7 @@ impl Solution {
             root,
             projects,
             edges,
+            engine: None,
         })
     }
 }

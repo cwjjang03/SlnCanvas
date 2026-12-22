@@ -1,6 +1,6 @@
 [package]
 name = "sln-canvas"
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 license = "MIT"
 build = "build.rs"
@@ -27,7 +27,7 @@ anyhow = "1"
 tree-sitter = "0.26"
 tree-sitter-cpp = "0.23"
 tree-sitter-c-sharp = "0.24"
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi","Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi","Win32_Foundation","Win32_System_Registry"] }
 
 [build-dependencies]
 winresource = "0.1"

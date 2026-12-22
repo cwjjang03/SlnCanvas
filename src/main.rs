@@ -7,6 +7,7 @@ mod fonts;
 mod mcp;
 mod solution;
 mod symbols;
+mod unreal;
 mod update;
 mod workspace;
 
@@ -121,8 +122,10 @@ impl Backend {
                     Some(s) => PathBuf::from(s),
                     None => example()?,
                 };
-                let model = Solution::open(&path)?;
+                let mut model = Solution::open(&path)?;
+                model.engine = unreal::Engine::discover(&model);
                 let mut out = serde_json::to_value(&model)?;
+                out["engine"] = json!(model.engine.as_ref().map(|e| e.info()));
                 out["stamp"] = json!(model.stamp().to_string());
                 out["example"] = json!(model.root == app_dir().join("Example"));
                 *self.current.lock().unwrap() = Some(Arc::new(model));
@@ -136,7 +139,17 @@ impl Backend {
                     "열려 있는 솔루션이 바뀌었습니다."
                 );
                 let project = args["project"].as_u64().context("프로젝트를 선택하세요.")? as usize;
-                let path = sln.file(project, string(&args, "file")?)?;
+                let file = string(&args, "file")?;
+                let path = if file.starts_with(unreal::PREFIX) {
+                    ensure!(cmd != "save", "엔진 소스는 읽기 전용입니다.");
+                    ensure!(project == sln.projects.len(), "잘못된 엔진 프로젝트입니다.");
+                    sln.engine
+                        .as_ref()
+                        .context("엔진 연결이 필요합니다.")?
+                        .path(file)?
+                } else {
+                    sln.file(project, file)?
+                };
                 let doc = if cmd != "save" {
                     document::read(&path)?
                 } else {
@@ -164,7 +177,8 @@ impl Backend {
                 fs::write(&p, string(&args, "source")?)?;
                 Ok(json!(p))
             }
-            "index" | "scan" | "changes" | "ide" | "semantic" => {
+            "engineSearch" | "engineLookup" | "engineUnits" | "chooseEngine" | "modules"
+            | "projectText" | "index" | "scan" | "changes" | "ide" | "semantic" => {
                 let model = self
                     .current
                     .lock()
@@ -173,17 +187,27 @@ impl Backend {
                     .context("솔루션 없음")?;
                 ensure!(args["solution"] == model.path, "다른 솔루션입니다.");
                 match cmd {
+                    "chooseEngine" => unreal::Engine::choose(&model),
+                    "engineSearch" | "engineLookup" | "engineUnits" => model
+                        .engine
+                        .as_ref()
+                        .context("엔진 연결이 필요합니다.")?
+                        .query(cmd, &args),
+                    "modules" => unreal::modules(&model, &args),
+                    "projectText" => unreal::project_text(&model, &args),
                     "index" => symbols::index(&model),
                     "changes" => workspace::changes(&model, &args),
                     "ide" => workspace::ide(&model, &args),
                     "semantic" => workspace::semantic(&model, &args),
                     _ => {
-                        let next = Solution::open(Path::new(&model.path))?;
+                        let mut next = Solution::open(Path::new(&model.path))?;
+                        next.engine = model.engine.clone();
                         let stamp = next.stamp().to_string();
                         if args["stamp"] == stamp {
                             return Ok(Value::Null);
                         }
                         let mut out = serde_json::to_value(&next)?;
+                        out["engine"] = json!(next.engine.as_ref().map(|e| e.info()));
                         out["stamp"] = json!(stamp);
                         out["example"] = json!(next.root == app_dir().join("Example"));
                         let mut guard = self.current.lock().unwrap();
@@ -282,8 +306,8 @@ fn playwright_bridge() -> Result<()> {
                     "data":BASE64_STANDARD.encode(response.body())}),
                 )
             }
-            "pick" | "desktop" | "ide" | "saveAsset" | "export" | "importNotes" | "applyUpdate"
-            | "downloadUpdate" => {
+            "pick" | "chooseEngine" | "desktop" | "ide" | "saveAsset" | "export"
+            | "importNotes" | "applyUpdate" | "downloadUpdate" => {
                 bail!("Unexpected native dialog or launch during headless test")
             }
             cmd => backend.handle(cmd, message.args),

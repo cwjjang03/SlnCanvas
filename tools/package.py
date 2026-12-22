@@ -57,7 +57,7 @@ shared={path.as_posix():path for path in [*map(Path,top),*collect('samples','doc
 binaries=['SlnCanvas.exe','SlnCanvasMcp.exe','analysis/Sln.Semantics.dll','analysis/Sln.Semantics.deps.json','analysis/Sln.Semantics.runtimeconfig.json']
 binary={**shared,**{name:Path('target/release')/name for name in binaries},**{p:Path('tools')/p for p in ['Install.ps1','Launch.ps1']}}
 source={**shared,**{p.as_posix():p for p in collect('ui','src','example','tools','.github')}}
-for p in ['Cargo.toml','Cargo.lock','package.json','package-lock.json','build.rs','bundle.mjs','.gitignore','analysis/Program.cs','analysis/Sln.Semantics.csproj','src/bin/SlnCanvasMcp.rs','qa/notices.py','qa/smoke.py','qa/layout.py','qa/features.py','qa/portable.py','qa/probe.py','qa/updates.py','qa/local_ai.py','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md']:
+for p in ['Cargo.toml','Cargo.lock','package.json','package-lock.json','build.rs','bundle.mjs','.gitignore','analysis/Program.cs','analysis/Sln.Semantics.csproj','src/bin/SlnCanvasMcp.rs','qa/notices.py','qa/smoke.py','qa/layout.py','qa/features.py','qa/navigation.py','qa/portable.py','qa/probe.py','qa/updates.py','qa/local_ai.py','CONTRIBUTING.md','SECURITY.md','CHANGELOG.md']:
     source[p]=Path(p)
 standalone=out/'SlnCanvas.exe'
 data=binary[standalone.name].read_bytes()

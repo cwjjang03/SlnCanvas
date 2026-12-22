@@ -2,6 +2,10 @@
 const bare = (s) =>
   (s || '')
     .replace(/\b(const|ref|out|in|readonly|static|params)\b/g, '')
+    .replace(
+      /\b(?:TObjectPtr|TWeakObjectPtr|TSharedPtr|TUniquePtr|TSharedRef|TStrongObjectPtr)\s*<\s*(\w+)\s*>/g,
+      '$1',
+    )
     .replace(/<.*>/, '')
     .replace(/[?*&\s]/g, '')
     .split(/::|\./)
@@ -24,7 +28,7 @@ function params(m) {
 }
 function receiver(c, m, r, line) {
   if (!r || r === 'this') return c.name
-  if (r === 'base') return bare(c.bases[0])
+  if (r === 'base' || r === 'Super') return bare(c.bases[0])
   const key = r.replace(/^this(?:\.|->)/, '')
   if (!/^[\p{L}\p{N}_:]+$/u.test(key)) return null
   const local = m.locals?.findLast(([n, , l]) => n === key && l <= line)
@@ -84,21 +88,50 @@ export function connect(idx, model, semantic = new Map()) {
   }
   const outgoing = new Map(),
     incoming = new Map(),
+    addresses = new Map(),
     uses = new Map(),
     reads = new Map()
   for (const c of idx.all)
     for (const m of c.methods) {
       const b = m.impl || m
+      for (const [owner, name, line, column] of b.addresses || []) {
+        const targets = (methods.get(name) || []).filter((x) => x.c.name === owner)
+        for (const { m: target } of targets)
+          add(addresses, target, {
+            c,
+            m,
+            site: { file: b.file, name, line, column, op: targets.length === 1 ? '함수 포인터' : '미확정' },
+          })
+      }
       for (const s of b.invocations || []) {
         const site = { ...s, file: b.file, kind: 'site' }
         const resolved = semantic.get(siteId(b.file, s))
         const type = receiver(c, b, s.receiver, s.line)
         const candidates = methods.get(s.name) || []
+        // Unqualified calls may resolve in a base class. Stop at the nearest
+        // declaration and retain ambiguity when several bases match.
+        let owners = null
+        if (!resolved && (!s.receiver || s.receiver === 'this') && candidates.length) {
+          const seen = new Set()
+          let level = [c]
+          while (level.length) {
+            owners = new Set(level)
+            if (candidates.some((x) => owners.has(x.c))) break
+            for (const t of level) seen.add(t)
+            level = [
+              ...new Set(
+                level.flatMap((t) =>
+                  t.bases.map((n) => idx.lookup(bare(n))).filter((v) => v && !seen.has(v)),
+                ),
+              ),
+            ]
+          }
+        }
         let options = candidates.filter((x) => {
           if (resolved)
             return [x.m, x.m.impl].some((d) => d?.file === resolved.file && d.line === resolved.line)
           if (!s.receiver || s.receiver === 'this') {
-            if (x.c !== c) return false
+            if (!owners?.has(x.c)) return false
           } else if (!type || x.c.name !== type) return false
           return (
             s.argc >= x.params.filter((p) => !p.optional && !p.variadic).length &&
@@ -114,6 +147,7 @@ export function connect(idx, model, semantic = new Map()) {
         }
         const target = options.length === 1 ? options[0] : null
         const edge = {
+          receiverType: type,
           c,
           m,
           site,
@@ -162,6 +196,6 @@ export function connect(idx, model, semantic = new Map()) {
           )
       }
     }
-  Object.assign(idx, { byProject: byFile, owners, outgoing, incoming, uses, reads })
+  Object.assign(idx, { byProject: byFile, owners, outgoing, incoming, addresses, uses, reads })
   return idx
 }
