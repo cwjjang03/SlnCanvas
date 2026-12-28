@@ -11,6 +11,7 @@ import './themes.css'
 import './navigation.css'
 import { explorer } from './explore'
 import './explore.css'
+import './workspace.css'
 import { syntaxTree } from '@codemirror/language'
 
 const $ = (id) => document.getElementById(id)
@@ -133,17 +134,40 @@ let published = null,
   refreshing = false
 const buffers = () =>
   Object.fromEntries([...tabs].filter(([, t]) => t.dirty).map(([f, t]) => [f, t.view.state.doc.toString()]))
+// Keep the extension visible when a header and implementation share a long name.
+function fileLabel(name, target = el('span', 'name')) {
+  const dot = name.lastIndexOf('.')
+  target.classList.add('fileLabel')
+  target.replaceChildren()
+  if (dot > 0 && name.length - dot <= 10)
+    target.append(el('span', 'fileStem', name.slice(0, dot)), el('span', 'fileSuffix', name.slice(dot)))
+  else target.textContent = name
+  return target
+}
 function drawTabs() {
   const box = $('buffers')
+  const current = $('tab')
+  box.after(current)
   box.hidden = tabs.size < 2
   box.replaceChildren()
+  if (box.hidden) return
   for (const [name, t] of tabs) {
     const row = el('div', name === file ? 'current' : '')
-    const item = el('button', '', (t.conflict ? '⚠ ' : t.dirty ? '● ' : '') + name.split('/').at(-1))
+    const item = el('button')
+    if (name === file) {
+      if (t.conflict) item.append('⚠')
+      item.append(current)
+      item.setAttribute('aria-current', 'page')
+    } else {
+      const kind = el('span', 'fileIcon')
+      fileIcon(kind, name)
+      item.append(kind, fileLabel((t.conflict ? '⚠ ' : t.dirty ? '● ' : '') + name.split('/').at(-1)))
+    }
     item.title = name
     item.onclick = () => navigate(t.i, name)
     const close = el('button', '', '×')
     close.title = '탭 닫기'
+    close.setAttribute('aria-label', close.title + ' · ' + name.split('/').at(-1))
     close.onclick = async () => {
       if (switching || saving) return
       const wasDirty = t.dirty
@@ -550,7 +574,7 @@ function tree(scroll = false) {
     row.style.paddingLeft = 10 + level * 14 + 'px'
     const badge = el('span')
     fileIcon(badge, f)
-    row.append(badge, el('span', 'name', f.split('/').at(-1)))
+    row.append(badge, fileLabel(f.split('/').at(-1)))
     row.title = f
     row.onclick = () => navigate(i, f)
     parent.append(row)
@@ -640,7 +664,7 @@ function titleInfo() {
   const project = model.projects[index],
     name = file.split('/').at(-1)
   $('projectName').textContent = project.name
-  $('file').textContent = name || '파일 선택'
+  fileLabel(name || '파일 선택', $('file'))
   $('tab').title = file
   $('langIcon').hidden = !file
   if (file) fileIcon($('langIcon'), file)
@@ -650,7 +674,8 @@ function titleInfo() {
   const dir = project.path.slice(0, project.path.lastIndexOf('/') + 1)
   const parts = file.startsWith(dir) ? file.slice(dir.length).split('/') : file.split('/')
   if (parts.length > 4) parts.splice(0, parts.length - 3, '…')
-  if (file) for (const v of parts) crumb.append(icon('right', 12), el('span', '', v))
+  if (file) for (const v of parts.slice(0, -1)) crumb.append(icon('right', 12), el('span', '', v))
+  if (file) crumb.append(icon('right', 12))
 }
 async function activate(i, f, initial = false) {
   const discarded = dirty && view ? { text: view.state.doc.toString() } : null
@@ -869,7 +894,28 @@ $('collapse').onclick = () => {
   folders.clear()
   $('clear').click()
 }
+function readingMode(on) {
+  const body = document.body
+  if (on) {
+    if (body.classList.contains('bigGraph')) full('bigGraph')
+    if (body.classList.contains('bigCode')) full('bigCode')
+    if (!$('wikiPage').hidden) $('wikiToggle').click()
+  }
+  body.classList.toggle('reading', on)
+  $('reading').setAttribute('aria-pressed', String(on))
+  $('reading').lastChild.textContent = on ? '집중 해제' : '집중 보기'
+  $('reading').title = on ? '집중 해제 (F11)' : '집중 보기 (F11)'
+  $('buffers').querySelector('.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+$('reading').onclick = () => readingMode(!document.body.classList.contains('reading'))
 function toggleTree() {
+  if (document.body.classList.contains('reading')) {
+    readingMode(false)
+    if (!document.body.classList.contains('noTree')) {
+      tree(true)
+      return
+    }
+  }
   const closed = document.body.classList.toggle('noTree')
   $('showTree').hidden = !closed
 }
@@ -890,6 +936,24 @@ function full(panel) {
 }
 $('expandGraph').onclick = () => full('bigGraph')
 $('expandCode').onclick = () => full('bigCode')
+$('codexSearch').addEventListener(
+  'click',
+  () => {
+    if (document.body.classList.contains('bigCode')) full('bigCode')
+  },
+  true,
+)
+$('buffers').addEventListener(
+  'wheel',
+  (e) => {
+    const box = e.currentTarget
+    if (!e.deltaX && box.scrollWidth > box.clientWidth && !e.ctrlKey) {
+      e.preventDefault()
+      box.scrollLeft += e.deltaY
+    }
+  },
+  { passive: false },
+)
 const split = $('split')
 split.onpointerdown = (e) => {
   split.setPointerCapture(e.pointerId)
@@ -899,10 +963,13 @@ split.onpointermove = (e) => {
   if (!split.hasPointerCapture(e.pointerId)) return
   const start = $('code').getBoundingClientRect().left
   const left = Math.max(310, Math.min(e.clientX - start, innerWidth - start - 315))
-  document.body.style.setProperty('--codeW', (left * 100) / innerWidth + '%')
+  document.body.style.setProperty(splitWidth(), (left * 100) / innerWidth + '%')
 }
 split.onlostpointercapture = () => document.body.classList.remove('resizing')
-split.ondblclick = () => document.body.style.removeProperty('--codeW')
+function splitWidth() {
+  return document.body.classList.contains('reading') ? '--readingWidth' : '--codeW'
+}
+split.ondblclick = () => document.body.style.removeProperty(splitWidth())
 
 function codePoint(offset) {
   if (!view) return
@@ -940,6 +1007,12 @@ window.addEventListener(
   'keydown',
   (e) => {
     if (document.querySelector('dialog[open]')) return
+    if (e.key === 'F11' && !e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) $('reading').click()
+      return
+    }
     if (!switching && !saving && explore.key(e)) return
     if (
       e.key === 'F12' &&
@@ -976,7 +1049,7 @@ window.addEventListener(
       r: () => $('refresh').click(),
       b: toggleTree,
       p: () => {
-        if (document.body.classList.contains('noTree')) toggleTree()
+        if (document.body.matches('.noTree,.reading')) toggleTree()
         $('filter').focus()
         $('filter').select()
       },

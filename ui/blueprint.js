@@ -147,6 +147,7 @@ function exportFlow(nodes, ids, edges, variable, horizontal) {
   return lines.join('\n') + '\n'
 }
 export function blueprint({
+  selectors,
   solution,
   canvas,
   text,
@@ -242,7 +243,7 @@ export function blueprint({
     : '소스에서 추출한 가능한 경로입니다. 실제 실행 기록은 아닙니다.'
   const reset = btn(
     'refresh',
-    '전체 경로',
+    '',
     () => {
       choices.clear()
       simulation.changed()
@@ -277,10 +278,13 @@ export function blueprint({
   )
   route.hidden = !routes.length
   const download = btn('download', '', () => exportDiagram(download.dataset.mmd), 'icon')
-  download.title = '블루프린트 전체 경로를 Mermaid로 저장'
+  download.title = '전체 실행 경로를 Mermaid로 저장'
   download.disabled = true
-  reset.textContent = '초기화'
-  toolbar.append(help, route, variable, reset, flip, download)
+  reset.title = '경로 초기화'
+  reset.setAttribute('aria-label', reset.title)
+  toolbar.append(route, variable, reset, flip, download)
+  selectors.classList.add('flowPickers')
+  selectors.append(toolbar)
   const stage = make('div', 'wiresStage'),
     world = make('div', 'wiresWorld')
   stage.append(world)
@@ -371,7 +375,10 @@ export function blueprint({
     }
   }
   filter.title = 'Enter / Shift+Enter · Ctrl+Enter 코드 이동'
-  foot.append(filter, count, hint, make('span', 'grow'), miniToggle, zoomBar)
+  const searchBox = make('label', 'flowSearch')
+  filter.setAttribute('aria-label', filter.placeholder)
+  searchBox.append(icon('search', 14), filter, count)
+  foot.append(searchBox, hint, make('span', 'grow'), miniToggle, zoomBar)
   const simulation = scenarios({
     solution,
     center,
@@ -385,7 +392,45 @@ export function blueprint({
     routes,
     partial: data.partial,
   })
-  canvas.replaceChildren(toolbar, simulation.box, stage, foot)
+  const controls = make('div', 'flowControls')
+  // Short, acyclic methods can expose each outcome directly. The full menu
+  // remains available for larger methods and paths with a common suffix.
+  const quick = make('div', 'quickPaths')
+  quick.setAttribute('role', 'group')
+  quick.setAttribute('aria-label', '조건별 경로')
+  if (routes.length && routes.length <= 4) {
+    const labels = routes.map(({ choices }) => {
+      const [id, k] = choices.at(-1)
+      // A repeated terminal branch needs its preceding choices to distinguish routes.
+      return nodes[id].label + ' · ' + nodes[id].links[k][1].trim()
+    })
+    routes.forEach(({ choices: steps, label }, i) => {
+      const title = steps.map(([id, k]) => nodes[id].label + ' → ' + nodes[id].links[k][1]).join('  /  ')
+      const b = action(
+        'routeChip',
+        '',
+        () => {
+          route.selectedIndex = b.getAttribute('aria-pressed') === 'true' ? 0 : i + 1
+          route.dispatchEvent(new Event('change'))
+        },
+        title + '  /  ' + label,
+      )
+      const [id, k] = steps.at(-1)
+      const ending = nodes[id].links[k][1]
+      const prefix =
+        labels.filter((l) => l === labels[i]).length === 1
+          ? nodes[id].label
+          : steps
+              .slice(0, -1)
+              .map(([n, j]) => nodes[n].links[j][1])
+              .join(' → ')
+      b.append(make('span', '', prefix), make('strong', '', ending))
+      b.setAttribute('aria-label', title)
+      quick.append(b)
+    })
+  }
+  controls.append(simulation.box, quick, help)
+  canvas.replaceChildren(controls, stage, foot)
   function transform() {
     for (const [k, v] of Object.entries({
       x: -left / scale,
@@ -446,7 +491,11 @@ export function blueprint({
     if (!e.target.closest('button')) fit(true)
   }
   const observer = new ResizeObserver(() => {
-    if (initial) fit()
+    if (initial) {
+      fit()
+      const target = world.querySelector('.simFocus')
+      if (target) center(+target.dataset.block)
+    }
   })
   observer.observe(stage)
   function light() {
@@ -463,6 +512,7 @@ export function blueprint({
     }
     simulation.paint()
     reset.disabled = choices.size === 0
+    reset.hidden = !routes.length && !choices.size
     const chosen = options.findIndex(
       (o) => o.choices.length === choices.size && o.choices.every(([id, i]) => choices.get(id) === i),
     )
@@ -470,6 +520,9 @@ export function blueprint({
       route.add(new Option('부분 경로', String(options.length)))
     if (chosen >= 0 && route.options.length > options.length) route.remove(options.length)
     route.selectedIndex = chosen < 0 ? options.length : chosen
+    Array.from(quick.children).forEach((button, i) =>
+      button.setAttribute('aria-pressed', String(i + 1 === chosen)),
+    )
     route.title = '경로 선택 · ' + route.selectedOptions[0]?.text
     hint.textContent = selectedData
       ? '점선 · ' + selectedData.name + ' 읽기 / 쓰기'
@@ -507,7 +560,7 @@ export function blueprint({
         : edge.label === '아니요'
           ? 'var(--warm)'
           : edge.label === '예'
-            ? 'var(--primary)'
+            ? 'var(--secondary)'
             : 'var(--muted)'
       for (const section of e.sections || []) {
         const points = [section.startPoint, ...(section.bendPoints || []), section.endPoint]
@@ -598,18 +651,18 @@ export function blueprint({
         b.classList.add('compactBlock')
         header.insertBefore(make('code', '', label), header.querySelector('.grow'))
         b.append(header)
-      } else
-        b.append(
-          header,
-          variable ? make('code', '', label) : codeLabel(node),
-          make('span', 'flowExplain', title),
-        )
+      } else {
+        const note = make('span', 'flowExplain', title)
+        header.insertBefore(note, header.querySelector('.grow'))
+        b.append(header, variable ? make('code', '', label) : codeLabel(node))
+      }
       world.append(b)
       // A separate link drills into the callee. The code itself always selects the call site.
       if (!variable && !b.classList.contains('compactBlock')) {
         const link = descend(node)
         if (link) {
           const deeper = btn('dive', link.uncertain ? '후보' : '하위', link.open, 'flowDive')
+          b.classList.add('hasCallee')
           deeper.title = link.name + '() · ' + (link.uncertain ? '호출 위치 및 후보' : '흐름 열기')
           deeper.dataset.callee = link.name
           Object.assign(deeper.style, { left: el.x + el.width - 105 + 'px', top: el.y + 2 + 'px' })
@@ -634,10 +687,10 @@ export function blueprint({
           ? Math.min(395, Math.max(229, node.label.length * 9 + 112))
           : Math.min(350, Math.max(236, Math.min(node.label.length, 44) * 8.7 + 27))
       const compact = node.kind === '종료' || node.kind === '시작'
-      return { id: String(id), width, height: compact ? 46 : 76 }
+      return { id: String(id), width, height: compact ? 40 : 60 }
     })
     if (selectedData) {
-      children.push({ id: 'var', width: 194, height: 78 })
+      children.push({ id: 'var', width: 208, height: 60 })
       for (const id of ids) {
         const hits = selectedData.sites.filter((s) => s.body === body && belongs(s, nodes[id]))
         if (!hits.length) continue
@@ -659,7 +712,7 @@ export function blueprint({
         'elk.algorithm': 'layered',
         'elk.direction': horizontal ? 'RIGHT' : 'DOWN',
         'elk.edgeRouting': 'ORTHOGONAL',
-        'elk.layered.spacing.nodeNodeBetweenLayers': '25',
+        'elk.layered.spacing.nodeNodeBetweenLayers': '23',
         'elk.spacing.nodeNode': '32',
         'elk.spacing.edgeNode': '18',
         'elk.edgeLabels.placement': 'CENTER',

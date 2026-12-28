@@ -23,6 +23,9 @@ Open a classic `.sln` or XML `.slnx` using Ctrl+O, drag and drop or a command-li
 
 ## Working with code
 
+- **F11** toggles a focused split view with code and graph side by side. Press it again to restore your tools and explorer. **Ctrl+K** opens symbol search and **Ctrl+P** opens file search.
+- In **Flow**, choose a branch shortcut to highlight its path or click it again to reset. The full route selector remains available for more complex paths.
+
 - Double-click a name in the editor or a Flow block to highlight the selection and its line. Other matches in the editor use a softer highlight.
 - Press **F12** on a C# or C++ call such as `SaveAsync` in `_store.SaveAsync(order)` to open its definition. Choose from the candidates if the call is ambiguous. A C++ header declaration also leads to its paired implementation. **Alt+Left** returns to the exact call site.
 

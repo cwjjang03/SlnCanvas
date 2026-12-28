@@ -1,0 +1,1429 @@
+/* One command bar. File tabs and graph modes share a baseline. */
+:root {
+  --rail: 41px;
+  --context: 36px;
+  --hairline: color-mix(in srgb, var(--line) 72%, var(--side));
+  --quiet: color-mix(in srgb, var(--side) 76%, var(--bg));
+}
+.bar {
+  min-height: 50px;
+  padding: 0 14px;
+  gap: 6px;
+  background: var(--side);
+  flex: none;
+  z-index: 22;
+}
+.bar .brand {
+  font-size: 17px;
+  gap: 8px;
+  margin-right: 8px;
+}
+.brand img {
+  width: 26px;
+  height: 26px;
+}
+.bar .divider {
+  margin: 0 3px;
+}
+.bar button:not(.icon) {
+  font-size: 12px;
+}
+.bar #recent {
+  max-width: 19vw;
+  gap: 7px;
+  font-size: 13px;
+  padding: 0 6px;
+}
+.bar #refresh {
+  width: 25px;
+}
+.bar #open,
+.bar #desktop,
+.bar #save,
+.bar #themeOptions,
+.bar #tools {
+  height: 30px;
+  padding: 0 9px;
+  gap: 6px;
+  border-radius: 6px;
+}
+.bar #open,
+.bar #save:disabled {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--subtle);
+}
+.bar #open:hover {
+  background: var(--raised);
+}
+.bar #save:disabled {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.bar #save kbd {
+  display: none;
+}
+.bar #desktop {
+  color: var(--secondary);
+  background: var(--tintSecondary);
+  border: 0;
+}
+.bar #desktop:hover {
+  background: color-mix(in srgb, var(--secondary) 24%, var(--bg));
+}
+.bar #desktop i:last-child {
+  display: none;
+}
+.bar #symbolBar {
+  flex: 0 1 540px;
+  min-width: 195px;
+  gap: 0;
+  padding: 2px 3px 2px 4px;
+  height: 33px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.bar #symbolBar:focus-within {
+  border-color: var(--secondary);
+  box-shadow: 0 0 0 2px var(--tintSecondary);
+}
+.bar #scopeSearch {
+  height: 23px;
+  background: transparent;
+  border: none;
+  padding: 0 6px;
+  color: var(--subtle);
+  font-size: 12px;
+  max-width: 94px;
+}
+#scopeSearch option {
+  color: var(--text);
+  background: var(--surface);
+}
+.bar .symbolPicker {
+  min-width: 0;
+  position: static;
+}
+.bar .symbolPicker label {
+  background: none;
+  border: none;
+  border-left: 1px solid var(--line);
+  height: 19px;
+  margin: 0 5px;
+  border-radius: 0;
+}
+.bar #symbolBar #codexSearch {
+  font-size: 12px;
+  height: 25px;
+  background: var(--surface);
+  color: var(--secondary);
+  border: 0;
+  border-radius: 5px;
+  gap: 5px;
+}
+.bar #symbolBar #codexSearch:hover {
+  background: var(--tintSecondary);
+}
+.bar #results {
+  top: 39px;
+  z-index: 15;
+  min-width: min(410px, 53vw);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: 100%;
+}
+.bar #results button {
+  height: 35px;
+}
+.bar #recentList {
+  top: 43px;
+  left: min(12vw, 160px);
+}
+.bar :is(#tools, #themeOptions, #open, #desktop, #save) > i:first-child {
+  display: inline-flex;
+}
+@media (max-width: 1300px) {
+  .bar #tools,
+  .bar #themeOptions,
+  .bar #open {
+    font-size: 0;
+    gap: 0;
+    width: 30px;
+    padding: 0;
+    border: 0;
+  }
+  .bar {
+    gap: 4px;
+    padding: 0 10px;
+  }
+  .bar #recent {
+    max-width: 16vw;
+  }
+}
+@media (max-width: 1050px) {
+  .bar .brand {
+    font-size: 0;
+    gap: 0;
+    margin: 0 4px 0 0;
+  }
+  .bar #desktop,
+  .bar #save {
+    font-size: 0;
+    gap: 0;
+    width: 31px;
+    padding: 0;
+  }
+  .bar #recent {
+    max-width: 19vw;
+  }
+  .bar #recent i:first-child {
+    display: none;
+  }
+  .bar #symbolBar {
+    flex-basis: 43vw;
+  }
+  .bar #symbolBar #codexSearch {
+    font-size: 0;
+    padding: 0 7px;
+    gap: 0;
+  }
+}
+@media (max-width: 790px) {
+  .bar {
+    gap: 1px;
+    padding: 0 4px;
+  }
+  .bar #recent {
+    max-width: 14vw;
+  }
+  .bar #scopeSearch {
+    max-width: 50px;
+  }
+}
+.bar :is(button, input, select):focus-visible,
+.flowSearch:focus-within,
+.simSettings :is(input, button, select):focus-visible,
+#inspector :is(input, textarea):focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: -2px;
+}
+.bar #symbolSearch:focus-visible {
+  outline: 0;
+}
+
+/* Project explorer */
+#explorer {
+  background: var(--quiet);
+}
+#explorer .paneTitle {
+  padding: 0 8px 0 15px;
+}
+#explorer .paneTitle b {
+  font-size: 13px;
+  letter-spacing: -0.2px;
+}
+#explorer #searchBox {
+  margin: 2px 10px 10px;
+  height: 31px;
+}
+#tree {
+  padding: 0 7px 12px;
+}
+#tree button.project {
+  font-size: 13px;
+  height: 32px;
+}
+#tree .project.active {
+  background: transparent;
+  color: var(--text);
+}
+#tree .project.active .count {
+  color: var(--muted);
+}
+#tree button.file.active {
+  background: var(--tintSecondary);
+  color: var(--text);
+  box-shadow: inset 2px 0 var(--secondary);
+}
+#tree button.file.active .fileIcon {
+  color: var(--secondary);
+}
+#tree .files {
+  padding-left: 16px;
+}
+#tree .files:before {
+  left: 14px;
+}
+#tree button.file,
+#tree button.folder {
+  height: 29px;
+}
+#tree button {
+  border-radius: 4px;
+}
+.explorerBottom {
+  height: 32px;
+  gap: 6px;
+  border-color: var(--hairline);
+}
+footer {
+  height: 26px;
+  gap: 12px;
+  background: var(--side);
+}
+footer i {
+  margin-right: -6px;
+  color: var(--secondary);
+}
+footer #projectName,
+footer #status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+footer #indexCount {
+  padding-left: 0;
+}
+@media (max-width: 1080px) {
+  footer #indexCount {
+    display: none;
+  }
+  footer {
+    gap: 9px;
+    padding: 0 9px;
+  }
+}
+
+/* The active filename and its unsaved marker travel with the open tab. */
+#code {
+  container: editor / inline-size;
+}
+main .paneTitle {
+  height: var(--rail);
+  background: var(--side);
+  border-bottom: 1px solid var(--hairline);
+}
+#code .paneTitle {
+  padding-right: 7px;
+  gap: 1px;
+}
+#code #buffers {
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 100%;
+  align-items: stretch;
+  background: none;
+  border: 0;
+  scrollbar-width: none;
+}
+#code #buffers > div {
+  flex: none;
+  border: 0;
+  border-right: 1px solid var(--hairline);
+  height: 100%;
+  gap: 0;
+  padding-right: 4px;
+}
+#code #buffers button {
+  height: 100%;
+  border: 0;
+  gap: 8px;
+  padding: 0 6px 0 13px;
+  justify-content: start;
+  max-width: 190px;
+  font-size: 12.5px;
+}
+#code #buffers button:last-child {
+  padding: 0;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--muted);
+  height: 21px;
+  width: 21px;
+}
+#code #buffers button:last-child:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+#code #buffers .current,
+#code .paneTitle > #tab {
+  background: var(--page);
+  box-shadow: inset 0 2px var(--secondary);
+}
+#code #tab {
+  background-color: transparent;
+  border: 0;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  font-size: 12.5px;
+}
+#code .paneTitle > #tab {
+  padding: 0 16px;
+  background: var(--page);
+  border-right: 1px solid var(--hairline);
+}
+#code #file {
+  color: var(--text);
+}
+#code .paneTitle .icon,
+#code #fontOptions {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  font-size: 12px;
+}
+#symbolLocation,
+#graph #wikiNav {
+  height: var(--context);
+  background: var(--quiet);
+  border-color: var(--hairline);
+  gap: 4px;
+  padding: 0 9px;
+}
+#symbolLocation #crumb {
+  background: none;
+  border: none;
+  min-width: 0;
+  flex: 0 3 auto;
+  padding: 0 0 0 5px;
+  gap: 3px;
+}
+#symbolLocation #symbolLabel {
+  min-width: 40px;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 12px;
+}
+#symbolLocation button {
+  height: 24px;
+  color: var(--subtle);
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+}
+#symbolLocation #explainCode {
+  color: var(--secondary);
+  background: transparent;
+  gap: 4px;
+}
+#symbolLocation button:enabled:hover {
+  background: var(--surface);
+}
+.codeActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 38px;
+  padding: 0 7px;
+  background: var(--side);
+  border-bottom: 1px solid var(--hairline);
+}
+.codeActions #navActions,
+.codeActions #analysisActions {
+  container-type: normal;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 1px;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.codeActions #navActions #engine {
+  margin: 0;
+}
+.codeActions #analysisActions {
+  padding-left: 5px;
+  border-left: 1px solid var(--line);
+}
+.codeActions nav button {
+  padding: 0 6px;
+  height: 25px;
+  gap: 4px;
+  font-size: 12px;
+}
+.codeActions nav button i:empty {
+  display: none;
+}
+.codeActions #navActions button,
+.codeActions #analysisActions button {
+  padding: 0 6px;
+  gap: 4px;
+  flex: none;
+}
+.codeActions #navActions svg,
+.codeActions #analysisActions svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+@container editor (max-width:615px) {
+  .codeActions #navActions button,
+  .codeActions #analysisActions button {
+    padding: 0 4px;
+    font-size: 11.8px;
+  }
+  .codeActions #navActions :is(#goParent, #hierarchy, #engine) i {
+    display: none;
+  }
+}
+@container editor (max-width:520px) {
+  .codeActions #navActions i,
+  .codeActions #analysisActions i {
+    display: none;
+  }
+  .codeActions #navActions,
+  .codeActions #analysisActions {
+    gap: 0;
+  }
+  .codeActions #navActions button,
+  .codeActions #analysisActions button {
+    padding: 0 5px;
+    font-size: 11.5px;
+  }
+  #symbolLocation #crumb span:not(:first-child),
+  #symbolLocation #crumb svg:not(:last-child) {
+    display: none;
+  }
+  #code #buffers button {
+    max-width: 155px;
+  }
+}
+@container editor (max-width:435px) {
+  #symbolLocation #crumb {
+    display: none;
+  }
+  #symbolLocation button {
+    padding: 0 5px;
+  }
+  .codeActions {
+    padding: 0 4px;
+    height: 34px;
+  }
+  .codeActions #navActions button,
+  .codeActions #analysisActions button {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+  .codeActions #analysisActions {
+    padding-left: 2px;
+  }
+  .codeActions #navActions #engine,
+  .codeActions #analysisActions button {
+    font-size: 0;
+    gap: 0;
+    padding: 0 6px;
+  }
+  .codeActions #navActions #engine i,
+  .codeActions #analysisActions i {
+    display: inline-flex;
+  }
+  #code #buffers button {
+    max-width: 135px;
+  }
+}
+@container editor (max-width:340px) {
+  #symbolLocation #explainCode {
+    font-size: 0;
+    gap: 0;
+  }
+  #code .paneTitle .icon,
+  #code #fontOptions {
+    width: 23px;
+  }
+  .codeActions #navActions #hierarchy {
+    font-size: 0;
+    gap: 0;
+  }
+  .codeActions #navActions #hierarchy i {
+    display: inline-flex;
+  }
+}
+/* View tabs, history and source context */
+#graph > .paneTitle {
+  padding: 0 7px 0 5px;
+  gap: 3px;
+}
+#graph .paneTitle .switch {
+  height: 100%;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: none;
+}
+#graph .paneTitle .switch button {
+  height: 100%;
+  border-radius: 0;
+  font-size: 12px;
+  padding: 0 11px;
+  gap: 6px;
+  letter-spacing: -0.1px;
+}
+#graph .paneTitle .switch button.active,
+#graph .paneTitle #mapTabs button.active {
+  background: var(--quiet);
+  color: var(--text);
+  box-shadow: inset 0 -2px var(--secondary);
+  font-weight: 600;
+}
+#graph .paneTitle .switch button.active i {
+  color: var(--secondary);
+}
+#graph #wikiNav button.icon {
+  padding: 0;
+  width: 22px;
+}
+#graph #wikiNav .divider {
+  height: 14px;
+}
+#graph #wikiNav :is(#wikiUp, #wikiDive) {
+  color: var(--subtle);
+}
+#graph #wikiNav #wikiToggle {
+  background: none;
+  color: var(--secondary);
+}
+#graph #wikiNav #wikiToggle:hover,
+#graph #wikiNav #wikiToggle[aria-expanded='true'] {
+  background: var(--tintSecondary);
+}
+#graph #wikiNav .icon i {
+  display: inline-flex;
+}
+#maps .mapSelectors {
+  padding: 5px 10px;
+  min-height: 38px;
+  gap: 6px;
+  background: var(--side);
+  border-color: var(--hairline);
+}
+#maps .mapSelectors .mapSelect {
+  padding: 3px 7px;
+  height: 27px;
+  background: var(--quiet);
+  border-color: var(--line);
+  font-size: 12px;
+}
+#maps .mapSelectors .mapBack {
+  height: 26px;
+  color: var(--subtle);
+  gap: 5px;
+}
+#maps .mapSelectors .mapBack:hover {
+  color: var(--secondary);
+}
+#maps .flowPickers .mapBack {
+  display: none;
+  max-width: 28%;
+}
+#maps #mapMethod {
+  flex: 1.25;
+  font-weight: 600;
+}
+#maps .wireTools {
+  display: contents;
+}
+#maps .wireTools .icon,
+#maps .resetPath {
+  width: 24px;
+  height: 26px;
+  padding: 0;
+  color: var(--muted);
+  flex: none;
+}
+#maps .resetPath:enabled {
+  color: var(--primary);
+}
+#maps #pathSelect {
+  flex: 1;
+}
+#maps #wireSelect {
+  flex: 1;
+}
+#maps #wireSelect:disabled {
+  display: none;
+}
+#maps #pathSelect,
+#maps #wireSelect {
+  font-family: inherit;
+}
+@container (max-width:660px) {
+  #graph .paneTitle .switch button {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+  #maps .flowPickers .mapBack {
+    display: none;
+  }
+  #graph #wikiNav {
+    gap: 1px;
+    padding: 0 5px;
+  }
+}
+@container (max-width:530px) {
+  #graph .paneTitle .switch button {
+    padding: 0 6px;
+    gap: 3px;
+    font-size: 11.5px;
+  }
+  #graph .paneTitle .switch button i {
+    display: none;
+  }
+  #graph #toMermaid,
+  #graph #toMaps {
+    font-size: 0;
+    gap: 0;
+    padding: 0 4px;
+  }
+  #graph #toMermaid i,
+  #graph #toMaps i {
+    display: inline-flex;
+  }
+  #maps .mapSelectors {
+    padding: 5px 6px;
+    gap: 3px;
+  }
+  #maps .mapSelectors .mapSelect {
+    font-size: 11.5px;
+    padding: 2px 4px;
+  }
+  #maps .wireTools .icon,
+  #maps .resetPath {
+    width: 21px;
+  }
+  #graph #wikiNav :is(#wikiUp, #wikiDive) {
+    font-size: 0;
+    gap: 0;
+  }
+  #graph #wikiNav :is(#wikiUp, #wikiDive) i {
+    display: inline-flex;
+  }
+}
+@container (max-width:425px) {
+  #graph > .paneTitle {
+    padding: 0 3px;
+    gap: 1px;
+  }
+  #graph .paneTitle .switch button {
+    padding: 0 4px;
+    gap: 0;
+    font-size: 11px;
+  }
+  #graph #wikiNav {
+    padding: 0 4px;
+    gap: 0;
+  }
+  #graph .paneTitle #oldTabs #source {
+    font-size: 0;
+  }
+  #graph .paneTitle #oldTabs #source i {
+    display: inline-flex;
+  }
+}
+@container (max-width:365px) {
+  #graph .paneTitle .switch button {
+    padding: 0 3px;
+    font-size: 10.5px;
+  }
+  #graph #wikiNav .divider {
+    display: none;
+  }
+  #graph #wikiNav .icon {
+    width: 18px;
+  }
+  #graph #wikiNav #wikiToggle {
+    padding: 0 5px;
+  }
+}
+@container (max-width:340px) {
+  #graph .paneTitle #mapTabs :is(#mapView, #dataView),
+  #graph .paneTitle #oldTabs #overview {
+    font-size: 0;
+    gap: 0;
+    padding: 0 5px;
+  }
+  #graph .paneTitle #mapTabs :is(#mapView, #dataView) i,
+  #graph .paneTitle #oldTabs #overview i {
+    display: flex;
+  }
+}
+
+/* Conditions are direct controls above the graph. */
+.flowControls,
+.quickPaths,
+.simulate summary,
+.flowSearch {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.flowControls {
+  flex: none;
+  min-height: 40px;
+  gap: 10px;
+  padding: 5px 11px;
+  background: var(--quiet);
+  border-bottom: 1px solid var(--hairline);
+}
+.flowControls .flowHelp {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  flex: none;
+}
+.flowControls .simulate {
+  background: transparent;
+  border: 0;
+  flex: none;
+}
+.flowControls .simulate summary {
+  gap: 6px;
+  list-style: none;
+  padding: 0 7px;
+  height: 27px;
+  color: var(--subtle);
+  border-radius: 5px;
+}
+.simulate summary svg:first-child {
+  color: var(--secondary);
+}
+.flowControls .simulate summary:hover,
+.flowControls .simulate[open] summary {
+  background: var(--tintSecondary);
+  color: var(--secondary);
+}
+.flowControls .simStatus {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.flowControls .simulate[open] {
+  width: 100%;
+}
+.flowControls .simulate[open] .simStatus {
+  display: block;
+  margin-left: auto;
+  color: var(--subtle);
+}
+.flowControls .simulate[open] summary svg:nth-of-type(2) {
+  transform: rotate(180deg);
+}
+.flowControls .simulate[open] ~ * {
+  display: none;
+}
+.quickPaths {
+  gap: 5px;
+  flex: 0 1 auto;
+}
+.quickPaths:empty {
+  display: none;
+}
+.routeChip {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: var(--side);
+  font-size: 11px;
+  height: 26px;
+  padding: 0 9px;
+}
+.routeChip span {
+  font: 12px var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.routeChip strong {
+  color: var(--muted);
+  font-weight: 500;
+}
+.routeChip[aria-pressed='true'] {
+  background: var(--tintSecondary);
+  border-color: var(--secondary);
+}
+.routeChip[aria-pressed='true'] strong {
+  color: var(--secondary);
+}
+.flowControls .simSettings {
+  padding: 7px 0 2px;
+  max-height: clamp(120px, 24vh, 205px);
+  scrollbar-width: thin;
+}
+.simSettings .simTools,
+.simSettings .simInputs {
+  gap: 5px;
+  margin: 0;
+}
+.simSettings .simInputs label {
+  border-radius: 5px;
+  background: var(--side);
+  padding: 2px 4px 2px 8px;
+  gap: 8px;
+}
+.simSettings input:not([aria-invalid='true']),
+.simSettings select {
+  border-color: var(--line);
+  background: var(--bg);
+}
+.simSettings .navChip {
+  color: var(--subtle);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 5px;
+  height: 26px;
+  font-size: 12px;
+  padding: 0 7px;
+}
+.simSettings .navChip:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.simSettings .navChip.simRun {
+  background: var(--secondary);
+  color: var(--bg);
+  font-weight: 600;
+  border-color: transparent;
+}
+.simSettings .simStorage {
+  margin-top: 6px;
+}
+.simSettings .simStorage #presetName {
+  width: 94px;
+}
+.simValues:has(.simInputs:empty) .simStorage {
+  margin-top: 0;
+}
+.simSettings > .simTools {
+  margin: 7px 0;
+}
+.simSettings .simSteps {
+  max-height: 109px;
+}
+.simSettings .simStep,
+.simSettings .simJump {
+  min-height: 26px;
+  height: 26px;
+}
+.simSettings .simStep {
+  border-color: transparent;
+}
+.simSettings .simStep.simNow {
+  background: var(--tintSecondary);
+  border-color: var(--secondary);
+}
+.simSettings .simStep select {
+  height: 22px;
+  font-family: inherit;
+  font-size: 11.5px;
+  max-width: 35%;
+}
+@container (min-width:595px) {
+  .flowControls .simSettings {
+    display: grid;
+    grid-template-columns: minmax(170px, 32%) 1fr;
+    grid-template-rows: auto auto;
+    gap: 6px 12px;
+  }
+  .simSettings .simValues {
+    grid-row: 1/3;
+    min-width: 0;
+  }
+  .simSettings .simInputs label {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .simSettings .simStorage {
+    gap: 3px;
+  }
+  .simStorage #presetName {
+    flex: 1;
+  }
+  .simSettings > .simTools {
+    margin: 0;
+  }
+  .simSettings .simSteps {
+    min-width: 0;
+    max-height: 105px;
+  }
+}
+@container (max-width:594px) {
+  .flowControls {
+    gap: 6px;
+    padding: 4px 7px;
+    min-height: 36px;
+  }
+  .flowControls .flowHelp {
+    display: none;
+  }
+  .flowControls .simulate summary {
+    padding: 0 4px;
+    gap: 4px;
+  }
+  .quickPaths {
+    gap: 3px;
+  }
+  .routeChip {
+    padding: 0 5px;
+    gap: 4px;
+  }
+  .simSettings .simStorage {
+    order: 3;
+    margin-top: 0;
+  }
+  .simValues {
+    display: contents;
+  }
+  .simSettings .simSteps {
+    height: 86px;
+    flex: none;
+  }
+  .flowControls .simSettings {
+    display: flex;
+    flex-direction: column;
+    max-height: clamp(122px, 26vh, 198px);
+    gap: 6px;
+  }
+  .simSettings > .simTools {
+    margin: 0;
+  }
+  .simSettings .navChip {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+}
+@container (max-width:435px) {
+  .quickPaths {
+    display: none;
+  }
+  .flowControls .flowHelp {
+    display: block;
+  }
+  .simSettings .simTools {
+    gap: 3px;
+  }
+  .simSettings .navChip {
+    padding: 0 4px;
+  }
+  .simInputs input {
+    width: 52px;
+  }
+  .simSettings #scenarioRoute {
+    min-width: 52px;
+  }
+}
+
+/* Flow shapes keep statement text prominent at fit-to-window zoom. */
+.wiresStage,
+#stage {
+  background-image: radial-gradient(color-mix(in srgb, var(--line) 76%, var(--bg)) 0.85px, transparent 1px);
+  background-size: 21px 21px;
+}
+.wiresWorld .flowBlock.mint {
+  --t: var(--secondary);
+  --top: var(--tintSecondary);
+}
+.wiresWorld .flowBlock.gold {
+  --t: var(--primary);
+  --top: var(--soft);
+}
+.wiresWorld .flowBlock.purple {
+  --t: var(--warm);
+  --top: var(--tintWarm);
+}
+.wiresWorld .flowBlock {
+  border-radius: 8px;
+  border-width: 1px;
+  background: var(--side);
+  box-shadow: 0 2px 4px #0002;
+}
+.wiresWorld .flowTop {
+  padding: 0 10px;
+  height: 25px;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.wiresWorld .flowTop strong,
+.wiresWorld .flowTop small {
+  flex: none;
+}
+.wiresWorld .flowBlock .flowTop .flowExplain {
+  margin: 0;
+  min-width: 0;
+  color: var(--subtle);
+  font:
+    11.5px 'Segoe UI',
+    'Malgun Gothic',
+    sans-serif;
+}
+.wiresWorld .flowBlock.hasCallee .flowTop .flowExplain {
+  display: none;
+}
+.wiresWorld .flowBlock:not(.compactBlock) code {
+  margin: 0 10px;
+  line-height: 32px;
+  font-size: 15px;
+}
+.wiresWorld .flowBlock.compactBlock .flowTop {
+  height: 100%;
+}
+.wiresWorld .flowBlock.compactBlock code {
+  font-weight: 600;
+}
+.wiresWorld .flowDive {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.wiresWorld .flowDive:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.wiresWorld .flowBlock.currentLine,
+.wiresWorld .flowBlock.simFocus {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+  background: var(--tintSecondary);
+}
+.wiresWorld .wireLabel {
+  border: none;
+  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 5px;
+  font-weight: 600;
+}
+.wiresWorld .wireLabel[aria-pressed='true'],
+.wiresWorld .wireLabel.pathLit {
+  background: var(--tintSecondary);
+  color: var(--secondary) !important;
+}
+.wireLines .pathLit :is(polyline, path) {
+  stroke: var(--secondary);
+}
+.wireLines .pathLit circle {
+  fill: var(--secondary);
+}
+.wiresWorld .offPath {
+  opacity: 0.35;
+}
+.flowLegend {
+  padding: 4px 9px;
+  min-height: 36px;
+  gap: 7px;
+  background: var(--quiet);
+}
+.flowLegend .branchHint {
+  color: var(--muted);
+  font-size: 11px;
+  min-width: 0;
+}
+.flowSearch {
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 6px;
+  gap: 5px;
+  height: 26px;
+  flex: 0 1 137px;
+  color: var(--muted);
+}
+.flowSearch svg {
+  flex: none;
+}
+.flowSearch .flowFilter {
+  background: none;
+  border: none;
+  width: 100%;
+  min-width: 32px;
+  padding: 0;
+}
+.flowLegend .mapZoom {
+  background: transparent;
+}
+.flowLegend .mapZoom .icon {
+  height: 24px;
+  width: 24px;
+}
+#toggleMini {
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  width: 33px;
+  padding-right: 6px;
+}
+@container (max-width:530px) {
+  .flowLegend .branchHint {
+    display: none;
+  }
+  .flowLegend {
+    gap: 3px;
+    padding: 4px 6px;
+  }
+  .flowLegend .mapZoom .icon {
+    width: 22px;
+  }
+}
+@media (max-height: 680px) {
+  :root {
+    --rail: 36px;
+    --context: 32px;
+  }
+  .bar {
+    min-height: 44px;
+  }
+}
+/* Keep navigation available from the keyboard when reading side by side. */
+.bar #reading {
+  font-size: 12px;
+  padding: 0 9px;
+  gap: 6px;
+  color: var(--subtle);
+  height: 30px;
+}
+.bar #reading[aria-pressed='true'] {
+  background: var(--tintSecondary);
+  color: var(--secondary);
+}
+body.reading {
+  --sidebar: 0px;
+}
+body.reading #explorer,
+body.reading #showTree,
+body.reading #symbolLocation,
+body.reading .codeActions,
+body.reading #wikiNav,
+body.reading #expandGraph,
+body.reading #expandCode {
+  display: none;
+}
+body.reading #code {
+  width: clamp(310px, var(--readingWidth, 48%), calc(100% - 315px));
+}
+body.reading .bar :is(#refresh, #open, #desktop, #themeOptions, #tools),
+body.reading .explorerBottom {
+  display: none;
+}
+body.reading .bar #reading {
+  width: auto;
+  gap: 6px;
+  font-size: 12px;
+  padding: 0 9px;
+}
+body.reading .bar #symbolBar {
+  max-width: 510px;
+}
+body.reading #graph .flowPickers .mapBack {
+  display: flex;
+}
+body.reading .bar #save {
+  min-width: 30px;
+}
+.fileLabel {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fileLabel .fileStem {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.fileLabel .fileSuffix {
+  flex: none;
+}
+#code #buffers button:first-child {
+  max-width: clamp(156px, 37cqw, 260px);
+}
+#code #buffers .current #tab {
+  min-width: 0;
+}
+#graph .flowPickers .mapBack .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#graph .flowPickers .mapBack svg {
+  flex: none;
+}
+@container editor (max-width:420px) {
+  #code #buffers button:first-child {
+    max-width: 135px;
+  }
+}
+@media (max-width: 1400px) {
+  .bar #reading {
+    width: 30px;
+    font-size: 0;
+    padding: 0;
+    gap: 0;
+  }
+}
+@container (max-width:660px) {
+  body.reading #graph .flowPickers .mapBack {
+    display: none;
+  }
+}
+#code .paneTitle .current {
+  color: var(--text);
+}
+#code #buffers .current button {
+  color: var(--text);
+}
+#code #buffers button:focus-visible {
+  outline-offset: -3px;
+}
+footer #diagnostics,
+footer #updateBadge {
+  height: 21px;
+  padding: 0 6px;
+}
+footer #diagnostics {
+  border: none;
+}
+#graph .paneTitle #toMaps {
+  margin-left: 3px;
+}
+#graph #mapTabs button {
+  font-weight: 500;
+}
+#graph #wikiNav .crumbLink {
+  max-width: 40%;
+}
+#graph #wikiNav .crumbLink:last-child {
+  max-width: 65%;
+}
+#graph #wikiNav .crumbLink:only-child {
+  max-width: 100%;
+}
+#graph .flowDive {
+  font-weight: 500;
+}
+#graph .outlineGroup summary {
+  background: var(--side);
+  border-radius: 5px;
+}
+#graph .outlineGroup summary span {
+  font: 11px var(--mono);
+  color: var(--muted);
+  margin-left: auto;
+  padding-right: 6px;
+}
+#graph .outlineRow {
+  border-bottom-color: var(--hairline);
+  padding-right: 5px;
+}
+#graph .outlineRow .inspectMember {
+  background: transparent;
+  color: var(--muted);
+}
+#graph .outlineRow:is(.selected, :hover) .inspectMember,
+#graph .outlineRow .inspectMember:focus-visible {
+  color: var(--secondary);
+  background: var(--tintSecondary);
+}
+#graph .outlineName {
+  color: var(--text);
+  font-size: 16px;
+}
+#graph .outlineName svg {
+  color: var(--secondary);
+}
+#graph .outlineRow .memberMain {
+  padding: 7px 9px;
+}
+#graph .outlineRow .memberHint {
+  color: var(--muted);
+  font-size: 12px;
+}
+#graph .outlineRow.selected {
+  background: var(--tintSecondary);
+  box-shadow: inset 2px 0 var(--secondary);
+}
+#graph .mapHead {
+  margin-top: 0;
+}
+#graph #inspector .navHead {
+  height: var(--rail);
+  flex-shrink: 0;
+  padding: 0 10px 0 16px;
+  gap: 10px;
+}
+#graph #inspector .navHead code {
+  color: var(--secondary);
+  font-size: 12px;
+}
+#graph #inspector .navHead b {
+  font-size: 13px;
+}
+#inspector button.navChip {
+  border: 1px solid var(--line);
+  background: var(--side);
+}
+#inspector button.navChip:hover {
+  background: var(--surface);
+  border-color: var(--outline);
+  color: var(--text);
+}
+#inspector button.navChip[aria-pressed='true'] {
+  color: var(--secondary);
+  background: var(--tintSecondary);
+  border-color: transparent;
+}
+#graph #inspector .navBody {
+  padding: 12px 15px;
+}
+#graph #inspector :is(.investSearch, .caseQuestion, .blueprintPaste) {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--quiet);
+}
+#graph #inspector .navHit {
+  border-radius: 5px;
+}
+#graph .simSettings .simSteps {
+  scrollbar-width: thin;
+}
+#simulate:not([open]) .simSettings {
+  display: none;
+}
+#graph .flowPickers:has(+ .blueprintHost .simulate[open]) :is(#pathSelect, .resetPath) {
+  display: none;
+}
+#graph .flowPickers:has(+ .blueprintHost .simulate[open]) #wireSelect {
+  flex: 0 1 40%;
+}
+#graph .flowPickers:has(+ .blueprintHost .simulate[open]) #mapMethod {
+  max-width: none;
+}
+@media (max-width: 1160px) {
+  .bar #tools,
+  .bar #themeOptions {
+    width: 30px;
+    flex: none;
+  }
+}
+@container (max-width:435px) {
+  #graph .flowPickers .mapSelect {
+    font-size: 11px;
+  }
+  #graph #wikiNav .crumbLink:last-child {
+    max-width: 100%;
+  }
+  #graph .flowControls .simInputs label {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #graph .flowControls .simInputs code {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+}

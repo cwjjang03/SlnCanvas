@@ -17,8 +17,39 @@
         <i data-i="solution"></i><b id="sln">솔루션 선택</b><i data-i="down"></i>
       </button>
       <button id="refresh" class="icon" title="솔루션 다시 읽기 (Ctrl+R)"><i data-i="refresh"></i></button>
+      <button id="open" class="outline" title="솔루션 열기 (Ctrl+O)"><i data-i="open"></i>솔루션 열기</button>
       <span class="grow"></span>
-      <button id="tools" class="outline" title="분석 도구 (Ctrl+J)"><i data-i="layers"></i>도구</button>
+      <div id="symbolBar" class="row">
+        <select id="scopeSearch" title="검색 범위">
+          <option value="all">솔루션</option>
+          <option value="project">프로젝트</option>
+        </select>
+        <div class="symbolPicker">
+          <label class="row"
+            ><i data-i="search"></i
+            ><input
+              id="symbolSearch"
+              autocomplete="off"
+              aria-label="클래스, 함수, 변수 검색"
+              placeholder="클래스, 함수, 변수 검색"
+              spellcheck="false"
+            /><kbd>Ctrl K</kbd></label
+          >
+          <div id="results" hidden></div>
+        </div>
+        <button
+          id="codexSearch"
+          title="Codex로 그래프 검색 및 코드 설명 (Ctrl+Shift+K)"
+          aria-expanded="false"
+        >
+          <i data-i="bot"></i>Codex
+        </button>
+      </div>
+      <span class="grow"></span>
+      <button id="reading" aria-pressed="false" aria-keyshortcuts="F11" title="집중 보기 (F11)">
+        <i data-i="reading"></i>집중 보기
+      </button>
+      <button id="tools" title="분석 도구 (Ctrl+J)"><i data-i="layers"></i>도구</button>
       <button id="themeOptions" aria-expanded="false" aria-controls="fontPanel" title="테마 및 코드 설정">
         <i data-i="palette"></i>테마
       </button>
@@ -30,7 +61,6 @@
         <i data-i="bot"></i>Codex Desktop<i data-i="launch"></i>
       </button>
       <button id="unshare" class="icon" hidden title="공유 위치 지우기"><i data-i="x"></i></button>
-      <button id="open" class="outline" title="솔루션 열기 (Ctrl+O)"><i data-i="open"></i>솔루션 열기</button>
       <button id="save" class="primary" title="현재 파일 저장 (Ctrl+S)" disabled>
         <i data-i="save"></i>저장 <kbd>Ctrl S</kbd>
       </button>
@@ -57,10 +87,11 @@
       <section id="code">
         <div class="paneTitle">
           <button id="restore" class="icon" hidden title="분할 보기"><i data-i="shrink"></i></button>
-          <div id="tab">
+          <div id="buffers" aria-label="열린 파일" hidden></div>
+          <span id="tab">
             <span class="fileIcon" id="langIcon">C#</span><b id="file">파일 선택</b
             ><span id="dirty" hidden></span>
-          </div>
+          </span>
           <span class="grow"></span>
           <button id="fontOptions" aria-expanded="false" aria-controls="fontPanel" title="코드 글꼴 및 색상">
             Aa</button
@@ -68,9 +99,8 @@
           <button class="icon" id="expandCode" title="편집기 크게 보기"><i data-i="expand"></i></button>
         </div>
 
-        <div id="buffers" hidden></div>
-        <div id="crumb"></div>
         <div id="symbolLocation" class="row">
+          <div id="crumb"></div>
           <span id="symbolLabel" class="name"></span><span class="grow"></span>
           <button id="explainCode" title="선택 범위나 현재 함수를 Codex에 보내 설명 요청">
             <i data-i="bot"></i>코드 설명
@@ -80,22 +110,24 @@
             구현
           </button>
         </div>
-        <nav id="navActions" aria-label="코드 탐색">
-          <button id="findUsages" title="사용처 찾기 (Alt+F7 / Shift+F12)">
-            <i data-i="search"></i>사용처
-          </button>
-          <button id="goParent" title="부모 선언으로 이동 (Ctrl+U)"><i data-i="up"></i>부모</button>
-          <button id="hierarchy" title="상속 계층과 재정의 (Ctrl+H)"><i data-i="branch"></i>계층</button>
-          <button id="architecture" title="모듈 의존성 (Ctrl+Alt+A)"><i data-i="layers"></i>구조도</button>
-          <button id="engine" title="Unreal Engine (Ctrl+Alt+E)"><i data-i="cpu"></i>UE 소스</button>
-        </nav>
-        <nav id="analysisActions" aria-label="심층 분석">
-          <button id="events" title="이벤트 연결 (Ctrl+Alt+T)"><i data-i="link"></i>이벤트</button>
-          <button id="investigate" title="호출 경로와 변경 영향 (Ctrl+Alt+I)">
-            <i data-i="branch"></i>영향 분석
-          </button>
-          <button id="compiler" title="컴파일러 진단 (Ctrl+Alt+D)"><i data-i="focus"></i>코드 검사</button>
-        </nav>
+        <div class="codeActions">
+          <nav id="navActions" aria-label="코드 탐색">
+            <button id="findUsages" title="사용처 찾기 (Alt+F7 / Shift+F12)">
+              <i data-i="search"></i>사용처
+            </button>
+            <button id="goParent" title="부모 선언으로 이동 (Ctrl+U)"><i data-i="up"></i>부모</button>
+            <button id="hierarchy" title="상속 계층과 재정의 (Ctrl+H)"><i data-i="branch"></i>계층</button>
+            <button id="architecture" title="모듈 의존성 (Ctrl+Alt+A)"><i data-i="layers"></i>구조도</button>
+            <button id="engine" title="Unreal Engine (Ctrl+Alt+E)"><i data-i="cpu"></i>UE 소스</button>
+          </nav>
+          <nav id="analysisActions" aria-label="심층 분석">
+            <button id="events" title="이벤트 연결 (Ctrl+Alt+T)"><i data-i="link"></i>이벤트</button>
+            <button id="investigate" title="호출 경로와 변경 영향 (Ctrl+Alt+I)">
+              <i data-i="branch"></i>영향 분석
+            </button>
+            <button id="compiler" title="컴파일러 진단 (Ctrl+Alt+D)"><i data-i="focus"></i>코드 검사</button>
+          </nav>
+        </div>
         <div id="editor"><span class="empty">왼쪽에서 편집할 파일을 선택하세요.</span></div>
         <div id="diskChange" hidden>
           디스크에서 파일이 바뀌었습니다. 편집 내용은 유지됩니다. <button id="reloadDisk">다시 열기</button>
@@ -111,10 +143,11 @@
           <div class="switch" id="mapTabs">
             <button id="mapView" title="폴더 사이의 의존 관계"><i data-i="link"></i>프로젝트 맵</button>
             <button id="treeView" title="접이식 클래스 구조"><i data-i="layers"></i>구조 트리</button>
-            <button id="flowView" title="함수의 실행 경로"><i data-i="graph"></i>블루프린트</button>
+            <button id="flowView" title="조건별 실행 흐름"><i data-i="graph"></i>실행 흐름</button>
             <button id="dataView" title="변수 읽기와 쓰기"><i data-i="data"></i>변수 추적</button>
           </div>
           <span id="mapGrow" class="grow"></span>
+          <button id="toMaps" hidden title="코드 맵으로 돌아가기"><i data-i="left"></i>코드 맵</button>
           <button id="toMermaid" title="기존 Mermaid 그래프와 원문 보기"><i data-i="code"></i>Mermaid</button>
           <div class="switch" id="oldTabs" hidden>
             <button id="overview" title="솔루션 · 프로젝트 · 폴더별로 탐색">
@@ -134,37 +167,24 @@
           </button>
           <button class="icon" id="expandGraph" title="그래프 크게 보기"><i data-i="expand"></i></button>
         </div>
-        <div id="symbolBar" class="row">
+        <nav id="wikiNav" aria-label="그래프 탐색">
           <button class="icon" id="symbolBack" title="뒤로 (Alt+←)"><i data-i="left"></i></button>
           <button class="icon" id="symbolForward" title="앞으로 (Alt+→)" disabled>
             <i data-i="right"></i>
           </button>
-          <select id="scopeSearch" title="검색 범위">
-            <option value="all">솔루션</option>
-            <option value="project">프로젝트</option>
-          </select>
-          <div class="symbolPicker">
-            <label class="row"
-              ><i data-i="search"></i
-              ><input
-                id="symbolSearch"
-                autocomplete="off"
-                placeholder="클래스, 함수, 변수 검색"
-                spellcheck="false"
-              /><kbd>Ctrl K</kbd></label
-            >
-            <div id="results" hidden></div>
-          </div>
+          <span class="divider"></span
+          ><button id="wikiUp" title="한 단계 위로 (Alt+↑)"><i data-i="up"></i>상위</button>
+          <div id="wikiPath"></div>
+          <button id="wikiDive" title="하위 항목 보기 (Alt+↓)"><i data-i="dive"></i>하위</button>
           <button
-            id="codexSearch"
-            title="Codex로 그래프 검색 및 코드 설명 (Ctrl+Shift+K)"
+            id="wikiToggle"
+            title="코드 위키 · 설명, 연결, 메모"
             aria-expanded="false"
+            aria-controls="wikiPage"
           >
-            <i data-i="bot"></i>Codex
+            <i data-i="book"></i>위키
           </button>
-          <span id="indexCount"></span>
-          <button id="toMaps" hidden title="코드 맵으로 돌아가기"><i data-i="left"></i>코드 맵</button>
-        </div>
+        </nav>
         <section id="askBox" hidden aria-label="Codex 검색과 설명">
           <div class="row askHead">
             <div class="switch">
@@ -180,19 +200,6 @@
           <p id="askHint"></p>
           <div id="askOutput" aria-live="polite"></div>
         </section>
-        <nav id="wikiNav" aria-label="그래프 탐색">
-          <button id="wikiUp" title="한 단계 위로 (Alt+↑)"><i data-i="up"></i>상위</button>
-          <div id="wikiPath"></div>
-          <button id="wikiDive" title="하위 항목 보기 (Alt+↓)"><i data-i="dive"></i>하위</button>
-          <button
-            id="wikiToggle"
-            title="코드 위키 · 설명, 연결, 메모"
-            aria-expanded="false"
-            aria-controls="wikiPage"
-          >
-            <i data-i="book"></i>위키
-          </button>
-        </nav>
         <section id="wikiPage" hidden aria-label="코드 위키"></section>
         <section id="maps" aria-label="코드 맵"></section>
         <div id="stage" hidden>
@@ -272,10 +279,10 @@
       </div>
     </section>
     <footer>
-      <i data-i="branch"></i><span id="projectName"></span><span class="divider"></span
-      ><button id="diagnostics" title="분석 결과 및 제외 사유">…</button><span id="status">준비 중</span
-      ><span class="grow"></span><button id="updateBadge" hidden></button><span id="pos"></span
-      ><span id="encoding"></span><span id="eol"></span><span id="language"></span>
+      <i data-i="branch"></i><span id="projectName"></span><span id="indexCount"></span
+      ><span class="divider"></span><button id="diagnostics" title="분석 결과 및 제외 사유">…</button
+      ><span id="status">준비 중</span><span class="grow"></span><button id="updateBadge" hidden></button
+      ><span id="pos"></span><span id="encoding"></span><span id="eol"></span><span id="language"></span>
     </footer>
     <div id="toast" hidden role="status"></div>
     <dialog id="updating">업데이트 적용 중…</dialog>

@@ -1,4 +1,5 @@
 import { make, action } from './insight'
+import { icon } from './icons'
 import { trace, inputs } from './simulation'
 const show = (x) => (x === undefined ? '?' : String(x))
 export function scenarios({
@@ -18,8 +19,10 @@ export function scenarios({
   box.id = 'simulate'
   const head = make('summary')
   const badge = make('b', '', '조건 실험')
-  const status = make('span', 'simStatus', '가정값을 넣고 경로와 변수 변화를 확인하세요.')
-  head.append(badge, status)
+  const status = make('span', 'simStatus')
+  status.setAttribute('aria-live', 'polite')
+  head.title = '가정값을 넣고 경로와 변수 변화를 확인하세요.'
+  head.append(icon('test', 15), badge, icon('down', 13), status)
   const settings = make('div', 'simSettings')
   const form = make('div', 'simInputs')
   const timeline = make('div', 'simSteps')
@@ -62,16 +65,19 @@ export function scenarios({
     for (const [id, j] of routes[pick.value]?.choices || []) manual.set(id, j)
     calculate()
   }
+  pick.setAttribute('aria-label', '경로 가정')
   const stepBack = action('navChip', '이전', () => select(at - 1))
   const stepNext = action('navChip', '다음', () => select(at + 1))
   const end = action('navChip', '끝까지', () => select(run.steps.length - 1))
   const reset = action('navChip', '비우기', () => {
+    pick.value = ''
     for (const field of fields.values()) field.value = ''
     manual.clear()
     calculate()
   })
   const preset = make('input')
   preset.placeholder = '가정 이름'
+  preset.setAttribute('aria-label', preset.placeholder)
   preset.maxLength = 40
   preset.id = 'presetName'
   const saved = make('div', 'simSaved')
@@ -89,6 +95,7 @@ export function scenarios({
       const group = make('span')
       const choose = action('navChip', item.name, () => {
         manual.clear()
+        pick.value = ''
         for (const [n, v] of item.choices) manual.set(n, v)
         for (const [k, v] of fields) v.value = item.values[k] || ''
         preset.value = item.name
@@ -129,7 +136,9 @@ export function scenarios({
   storage.append(preset, save, saved)
   const startBtn = action('navChip simRun', '경로 계산', () => calculate())
   commands.append(pick, startBtn, stepBack, stepNext, end, reset)
-  settings.append(form, commands, timeline, storage)
+  const variables = make('div', 'simValues')
+  variables.append(form, storage)
+  settings.append(variables, commands, timeline)
   box.append(head, settings)
   function select(i, move = true) {
     if (!run?.steps[i]) return
@@ -138,7 +147,7 @@ export function scenarios({
     stepBack.disabled = i === 0
     stepNext.disabled = end.disabled = i === run.steps.length - 1
     status.textContent =
-      (partial ? '일부 구문 생략 · ' : '') + '가정 · ' + (i + 1) + ' / ' + run.steps.length + ' · ' + run.stop
+      (partial ? '일부 구문 생략 · ' : '') + '단계 ' + (i + 1) + ' / ' + run.steps.length + ' · ' + run.stop
     timeline.querySelector('.simNow')?.classList.remove('simNow')
     const row = timeline.children[i]
     row.classList.add('simNow')
@@ -217,7 +226,7 @@ export function scenarios({
       timeline.append(row)
     })
     select(run.steps.length - 1, false)
-    timeline.scrollTop = 0
+    timeline.scrollTop = timeline.scrollHeight
   }
   box.ontoggle = () => {
     const top = world.closest('.blueprintHost')?.querySelector('#pathSelect')
@@ -226,6 +235,7 @@ export function scenarios({
       manual.clear()
       for (const [id, v] of choices) manual.set(id, v)
       calculate()
+      light()
     } else {
       world.querySelectorAll('.simFocus').forEach((n) => n.classList.remove('simFocus'))
       light()

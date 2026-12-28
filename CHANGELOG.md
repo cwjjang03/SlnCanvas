@@ -1,3 +1,9 @@
+# 1.3.1
+
+- Consolidated file tabs, context controls, and symbol search. Long filenames keep their extensions visible.
+- Added F11 focus mode and branch shortcuts in the flow view. Selected paths now share a distinct highlight from edge to node.
+- Reorganized simulation inputs and steps to leave more room for the graph on small screens.
+
 # 1.3.0
 
 - Trace hypothetical branches, loops and variable changes from the flow graph. Save scenarios, search nodes and navigate with the minimap.

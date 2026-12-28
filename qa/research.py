@@ -65,6 +65,19 @@ def check_cpp(p, d):
     choose(p, "UClock")
     q("[data-open=Step]").first.click()
     expect(q('.flowBlock[data-kind="분기"]')).to_have_count(2)
+    expect(q(".routeChip")).to_have_count(3)
+    p.keyboard.press("F11")
+    expect(q("#explorer")).to_be_hidden()
+    expect(q("#symbolBar")).to_be_visible()
+    q(".routeChip").nth(1).click()
+    expect(q(".routeChip").nth(1)).to_have_attribute("aria-pressed", "true")
+    expect(q(".flowBlock:not(.offPath)")).to_have_count(6)
+    q('.flowBlock[data-kind="대입"] code').click()
+    expect(q("#pos")).to_contain_text("줄 10,")
+    q("#reading").click()
+    expect(q("#explorer")).to_be_visible()
+    q(".resetPath").click()
+    expect(q(".flowBlock.offPath")).to_have_count(0)
     q("#simulate summary").click()
     for flag, ready, delta in [("true", "true", 0), ("false", "false", 0), ("false", "true", 1)]:
         q('.simInputs [aria-label="Sent"]').fill(flag)
@@ -86,6 +99,13 @@ def check_cpp(p, d):
     q(".flowFilter").press("Escape")
     q(".simStep").filter(has_text="Sent = true").locator(".simJump").click()
     expect(q("#pos")).to_contain_text("줄 10,")
+    viewport = p.viewport_size
+    p.set_viewport_size({"width": 900, "height": 600})
+    assert q(".wiresStage").bounding_box()["height"] >= 175
+    assert p.evaluate(
+        """[...document.querySelectorAll('.bar,.paneTitle,#symbolBar,.codeActions,.flowLegend,.flowPickers,.flowControls')].every(e=>e.scrollWidth<=e.clientWidth+1)"""
+    )
+    p.set_viewport_size(viewport)
     p.screenshot(path=str(tmp / "simulation.png"))
     q("#events").click()
     q("[data-scope=all]").click()

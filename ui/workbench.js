@@ -284,7 +284,7 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
           'inspectMember',
         )
         open.dataset.open = m.name
-        open.title = fn ? '구현과 블루프린트 열기' : '변수 사용처 열기'
+        open.title = fn ? '구현과 실행 흐름 열기' : '변수 사용처 열기'
         row.append(
           target,
           action('lineNo', 'L' + m.line, () => go(m)),
@@ -360,7 +360,7 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
       row.append(b)
       if (site.method) {
         const open = btn('graph', '흐름', () => inspect(site.method), 'inspectMember')
-        open.title = site.method.name + '() 블루프린트'
+        open.title = site.method.name + '() 실행 흐름'
         row.append(open)
       }
       panel.append(row)
@@ -533,8 +533,11 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
     currentMethod = m
     if (!m) return mount(quiet('이 클래스에 함수가 없습니다.'))
     const opts = c.methods.map((f) => ({ label: f.name + '() · L' + (f.impl || f).line, m: f }))
+    const back = btn('up', '', () => setView('treeView'), 'mapBack')
+    back.append(make('span', 'name', c.name))
+    back.title = c.name + ' · 구조 트리'
     const top = selectRow(
-      btn('up', c.name, () => setView('treeView'), 'mapBack'),
+      back,
       pick(
         'mapMethod',
         opts,
@@ -561,6 +564,7 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
       const data = await call('blueprint', { file: body.file, text, line, column, name: m.name })
       if (ticket !== version) return
       flowDestroy = blueprint({
+        selectors: top,
         solution: model.path,
         canvas,
         text,
