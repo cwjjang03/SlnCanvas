@@ -1,6 +1,6 @@
 [package]
 name = "sln-canvas"
-version = "1.3.1"
+version = "1.3.4"
 edition = "2024"
 license = "MIT"
 build = "build.rs"
@@ -27,7 +27,12 @@ anyhow = "1"
 tree-sitter = "0.26"
 tree-sitter-cpp = "0.23"
 tree-sitter-c-sharp = "0.24"
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi","Win32_Foundation","Win32_System_Registry"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi","Win32_Foundation","Win32_System_Registry","Win32_Security_Cryptography","Win32_UI_Shell","Win32_UI_WindowsAndMessaging"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls"] }
+jsonwebtoken = { version = "9", default-features = false }
+getrandom = "0.4"
+url = "2"
+tokio = { version = "1", features = ["rt","time"] }
 
 [build-dependencies]
 winresource = "0.1"

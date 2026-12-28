@@ -12,6 +12,7 @@ import './navigation.css'
 import { explorer } from './explore'
 import './explore.css'
 import './workspace.css'
+import { setupAccounts } from './accounts'
 import { syntaxTree } from '@codemirror/language'
 
 const $ = (id) => document.getElementById(id)
@@ -220,6 +221,7 @@ async function applyUpdate(version) {
   }
 }
 studio({ flow, call, notify, buffers, tabs, confirm, docArgs, unshare, applyUpdate })
+setupAccounts({ flow, call, unshare, notify })
 const explore = explorer({
   flow,
   call,
@@ -320,7 +322,7 @@ async function unshare() {
 async function desktop() {
   if (file?.startsWith('UE:/')) return notify('엔진 소스는 로컬 읽기 전용입니다.')
   if (!view) return notify('코드 파일을 먼저 여세요.')
-  if (preference(flow.context()).provider !== 'codex')
+  if (!['codex', 'chatgpt', 'apiKey'].includes(preference(flow.context()).provider))
     return notify('이 프로젝트에서 Codex 공유가 꺼져 있습니다.')
   const { doc, selection } = view.state
   const line = doc.lineAt(selection.main.from).number,

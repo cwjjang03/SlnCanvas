@@ -1,4 +1,4 @@
-import { preference, review } from './privacy'
+import { preference, review, requestAI, isCloud, providerName } from './privacy'
 import { $, make, action, role } from './insight'
 
 // Limit what leaves the machine. Search sends ranked symbol summaries, never
@@ -248,11 +248,19 @@ export function codexPanel({ context, call, readEditor, readSelection, visit, ju
         const allowed = ctx.idx.all.filter(
           (c) =>
             ($('scopeSearch').value === 'all' || c.project === ctx.project) &&
-            (c.project === ctx.project || preference(ctx, c.project).provider === preference(ctx).provider),
+            (c.project === ctx.project ||
+              (!isCloud(preference(ctx).provider) &&
+                preference(ctx, c.project).provider === preference(ctx).provider)),
         )
         list = candidates({ all: allowed }, question)
         if (!list.length) throw Error('분석된 심볼이 없습니다. 프로젝트 분석 후 다시 시도하세요.')
-        hint.textContent = '후보 ' + list.length + ' · ' + $('scopeSearch').selectedOptions[0].text
+        hint.textContent =
+          '후보 ' +
+          list.length +
+          ' · ' +
+          (isCloud(preference(ctx).provider)
+            ? ctx.model.projects[ctx.project].name
+            : $('scopeSearch').selectedOptions[0].text)
         const rows = list.map(({ c, m, hint, calls }, id) => [
           id,
           c.name,
@@ -263,13 +271,15 @@ export function codexPanel({ context, call, readEditor, readSelection, visit, ju
           ctx.model.projects[c.project]?.name,
           c.file,
         ])
-        const payload = await review(ctx, { mode, question, candidates: rows }, hint.textContent)
+        const payload = await review(ctx, { mode, question, candidates: rows }, hint.textContent, call)
         if (!payload || job !== serial) {
           output.textContent = '전송 취소'
           return
         }
         if (ctx.idx !== context().idx) throw Error('Index changed. Retry.')
-        const reply = await call('ask', payload)
+        const reply = await requestAI(call, payload, (text) => {
+          if (job === serial && ctx.idx === context().idx) output.textContent = text
+        })
         if (job !== serial) return
         if (context().idx !== ctx.idx || ctx.file !== context().file)
           throw Error('열린 파일이나 분석 결과가 바뀌었습니다. 다시 검색해 주세요.')
@@ -278,13 +288,13 @@ export function codexPanel({ context, call, readEditor, readSelection, visit, ju
         if (ids.length) {
           const { c, m } = list[ids[0]]
           if (await visit(c, m))
-            hint.textContent = payload.provider + ' · ' + c.name + (m ? ' / ' + m.name : '')
+            hint.textContent = providerName(payload.provider) + ' · ' + c.name + (m ? ' / ' + m.name : '')
         }
       } else {
         const range = await snippet(ctx)
         if (job !== serial) return
         hint.textContent =
-          preference(ctx).provider +
+          providerName(preference(ctx).provider) +
           ' · ' +
           range.path.split('/').at(-1) +
           ' · L' +
@@ -299,12 +309,15 @@ export function codexPanel({ context, call, readEditor, readSelection, visit, ju
             snippet: range.text,
           },
           range.path + ' · L' + range.line + '–' + range.end,
+          call,
         )
         if (!payload || job !== serial) {
           output.textContent = '전송 취소'
           return
         }
-        const reply = await call('ask', payload)
+        const reply = await requestAI(call, payload, (text) => {
+          if (job === serial && ctx.idx === context().idx) output.textContent = text
+        })
         if (job === serial) explain(reply.answer, range, ctx.idx)
       }
     } catch (err) {

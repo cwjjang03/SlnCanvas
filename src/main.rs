@@ -2,15 +2,18 @@
 
 mod ask;
 mod cache;
+mod cloud;
 mod compile;
 mod desktop;
 mod document;
 mod fonts;
 mod mcp;
+mod oauth;
 mod solution;
 mod symbols;
 mod unreal;
 mod update;
+mod vault;
 mod workspace;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -59,6 +62,7 @@ fn example() -> Result<PathBuf> {
 #[derive(Default)]
 struct Backend {
     requests: ask::Requests,
+    cloud: cloud::Cloud,
     updates: update::Updater,
     current: Mutex<Option<Arc<Solution>>>,
 }
@@ -76,6 +80,16 @@ fn string<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
 }
 
 impl Backend {
+    fn ai_project(&self, args: &Value) -> Result<String> {
+        let current = self.current.lock().unwrap();
+        let sln = current.as_ref().context("먼저 솔루션을 여세요.")?;
+        ensure!(args["solution"] == sln.path, "솔루션이 변경되었습니다.");
+        let p = args["project"]
+            .as_u64()
+            .and_then(|i| sln.projects.get(i as usize))
+            .context("솔루션 프로젝트를 선택하세요.")?;
+        Ok(cloud::project(&sln.path, &p.path))
+    }
     fn handle(&self, cmd: &str, args: Value) -> Result<Value> {
         match cmd {
             "aiStatus" => ask::status(),
@@ -100,9 +114,30 @@ impl Backend {
                     model.as_ref().map(|s| s.path.as_str()),
                 )
             }
-            "ask" => self.requests.run(&args),
+            "account" => {
+                let project = if args["solution"].is_string()
+                    || args["op"] == "bind"
+                    || args["op"] == "unbind"
+                {
+                    self.ai_project(&args)?
+                } else {
+                    String::new()
+                };
+                self.cloud.account(&args, &project)
+            }
+            "cloudStart" => {
+                let project = self.ai_project(&args)?;
+                self.requests.cancel();
+                self.cloud.start(args, project)
+            }
+            "cloudPoll" => self.cloud.poll(&args),
+            "ask" => {
+                self.cloud.cancel();
+                self.requests.run(&args)
+            }
             "cancelAsk" => {
                 self.requests.cancel();
+                self.cloud.cancel();
                 Ok(Value::Null)
             }
             "startup" => Ok(json!(env::args_os().nth(1).map(PathBuf::from))),
@@ -120,6 +155,7 @@ impl Backend {
                     .pick_file()
             )),
             "open" => {
+                self.cloud.cancel();
                 let path = match args["path"].as_str() {
                     Some(s) => PathBuf::from(s),
                     None => example()?,
@@ -409,7 +445,7 @@ fn launch() -> Result<()> {
                 let _=webview.evaluate_script("window.closeApp ? window.closeApp() : window.ipc.postMessage('{\"id\":0,\"cmd\":\"quit\"}')");
             }
             Event::UserEvent(Ui::Quit)=>{
-                state.requests.cancel();
+                state.requests.cancel();state.cloud.shutdown();
                 desktop::close();
                 *flow=ControlFlow::Exit;
             }

@@ -1,6 +1,6 @@
 import { make } from './insight'
 import { candidates } from './ask'
-import { review, preference } from './privacy'
+import { review, preference, requestAI, providerName } from './privacy'
 import { methodName } from './signals'
 
 const tasks = {
@@ -224,7 +224,10 @@ export function investigation({
   }
   input.placeholder = tasks[mode][1]
   const provider = preference(ctx).provider
-  send.textContent = provider === 'ollama' ? 'Ollama 분석' : 'Codex 분석'
+  send.textContent =
+    document.documentElement.lang === 'en'
+      ? 'Analyze with ' + providerName(provider)
+      : providerName(provider) + ' 분석'
   body.append(
     toolbar,
     fixed,
@@ -255,6 +258,7 @@ export function investigation({
       ctx,
       { mode: 'investigate', question: tasks[mode][1] + (q ? '\n' + q : ''), candidates: matrix },
       tasks[mode][0],
+      call,
     )
     if (!payload) {
       answer.textContent = '전송 취소'
@@ -265,7 +269,9 @@ export function investigation({
     cancel.hidden = false
     answer.textContent = '분석 중…'
     try {
-      const reply = await call('ask', payload)
+      const reply = await requestAI(call, payload, (text) => {
+        if (valid() && job === version) answer.textContent = text
+      })
       if (!valid() || job !== version) {
         if (job === version) answer.textContent = '코드가 변경되었습니다. 다시 분석해 주세요.'
         return

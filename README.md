@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md) · Windows x64 · WebView2 · C# and C++
 
-Explore a Visual Studio solution as linked diagrams, edit the source beside the graph and follow a change back to its callers. Navigation works offline. Codex and Ollama are optional.
+Explore a Visual Studio solution as linked diagrams, edit the source beside the graph and follow a change back to its callers. Navigation works offline. AI features are optional.
 
 **[Download SlnCanvas.exe for Windows x64](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe)** · [SHA-256](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas.exe.sha256) · [ZIP with samples](https://github.com/cwjjang03/SlnCanvas/releases/latest/download/SlnCanvas-win-x64.zip) · [Release notes](https://github.com/cwjjang03/SlnCanvas/releases/latest)
 
@@ -74,7 +74,20 @@ Local caches in `%LOCALAPPDATA%\SlnCanvas\Index` may contain paths, symbols, com
 
 ## AI and external Codex Desktop
 
-- No AI is needed to open, edit, index or export. Choose Disable AI, Codex or Ollama per project. Review the displayed question and every candidate or numbered snippet before sending. Comments, unsaved text, names and relative paths can be included. Search ranks up to 90 candidates. The answer can jump only to a candidate supplied by the app. Cancel before sending to keep the payload local.
+### Use your ChatGPT plan
+
+1. Open a solution project. Click the person icon in the toolbar or **Tools → Settings → AI accounts and permissions**. Select **Continue with ChatGPT**.
+2. In the system browser, sign in and authorize use of your ChatGPT plan for the chosen workspace. SlnCanvas uses [OpenAI's local open-source flow](https://developers.openai.com/siwc/token-sharing-open-source). Your account must allow plan usage. No CLI or API key is needed.
+3. Select an available model, enable graph search, explanation or impact analysis and click **Apply to project**. Switching profiles never transfers permissions. Select a profile to reconnect or sign out.
+4. Try Ctrl+Shift+K for graph search, select source for an explanation, or Ctrl+Alt+I for impact analysis. Check the displayed account, model and payload. After confirmation the answer streams in. Stop cancels the stream. Only a validated result can open a source location.
+
+Sign-in and model discovery contact OpenAI. Approved requests send current-project context directly to the Responses API. SlnCanvas counts completed requests and reported input and output tokens locally per profile. Canceled requests may consume usage. Check the usage link for actual limits and manage app access in ChatGPT. The optional OpenAI API key in Advanced uses separate API billing.
+
+Account credentials and keys are encrypted with Windows DPAPI under `%LOCALAPPDATA%\SlnCanvas\Accounts`. Sign-out clears local tokens and keeps profile registration, usage and project settings for reconnecting. If remote revocation fails, disconnect the app in ChatGPT settings. Removing a saved API key only deletes the local copy.
+
+### Review, local options and handoff
+
+- No AI is needed to open, edit, index or export. Settings also offers Disable AI, Codex CLI and Ollama per project. Review the displayed question and every candidate or numbered snippet before sending. Comments, unsaved text, names and relative paths can be included. Search ranks up to 90 candidates. The answer can jump only to a candidate supplied by the app. Cancel before sending to keep the payload local.
 - Codex uses a signed-in Codex CLI via a temporary read-only job. Check CLI login in Settings. Usage can count against your account. Ollama uses only the loopback endpoint on port 11434. Select an installed local model and check your server's own network settings.
 - Ctrl+L copies location metadata and opens the external Codex Desktop app. Paste it into your chosen chat. To enable the optional MCP tools, run `codex mcp add slncanvas -- "C:\Tools\SlnCanvas\SlnCanvas.exe" --mcp` with your actual installed path. Existing registrations with `SlnCanvasMcp.exe` still work. The tools are `get_selection` and `reveal_member`. The handoff includes absolute paths, line numbers and symbol metadata, without source text. Clear it with the toolbar button. It expires after two hours.
 
@@ -84,7 +97,7 @@ Windows x64 with Visual Studio C++ Build Tools, Rust stable MSVC, Node.js 24, Py
 
 ```powershell
 npm ci
-python -m pip install playwright
+python -m pip install playwright cryptography
 ./tools/release.ps1
 python qa/smoke.py
 python qa/layout.py
@@ -93,6 +106,7 @@ python qa/navigation.py
 python qa/research.py  # set SLNCANVAS_QA_BRIDGE as in windows.yml and optionally SLNCANVAS_QA_CLANGD=1
 python qa/portable.py
 python qa/local_ai.py
+python qa/accounts.py  # headless test bridge required, see .github/workflows/windows.yml
 python qa/updates.py
 ```
 

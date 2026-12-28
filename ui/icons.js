@@ -48,8 +48,10 @@ import {
   FileCode2,
   Package,
   TriangleAlert,
+  UserRound,
 } from 'lucide'
 const icons = {
+  account: UserRound,
   palette: Palette,
   book: BookOpen,
   dive: ArrowDownRight,

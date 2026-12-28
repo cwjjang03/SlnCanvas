@@ -37,12 +37,8 @@
           >
           <div id="results" hidden></div>
         </div>
-        <button
-          id="codexSearch"
-          title="Codex로 그래프 검색 및 코드 설명 (Ctrl+Shift+K)"
-          aria-expanded="false"
-        >
-          <i data-i="bot"></i>Codex
+        <button id="codexSearch" title="AI로 그래프 검색 및 코드 설명 (Ctrl+Shift+K)" aria-expanded="false">
+          <i data-i="bot"></i>AI
         </button>
       </div>
       <span class="grow"></span>
@@ -52,6 +48,15 @@
       <button id="tools" title="분석 도구 (Ctrl+J)"><i data-i="layers"></i>도구</button>
       <button id="themeOptions" aria-expanded="false" aria-controls="fontPanel" title="테마 및 코드 설정">
         <i data-i="palette"></i>테마
+      </button>
+      <button
+        id="accountOpen"
+        class="icon"
+        aria-haspopup="dialog"
+        aria-controls="accountsBox"
+        title="AI 계정 및 권한"
+      >
+        <i data-i="account"></i>
       </button>
       <button
         id="desktop"
@@ -102,7 +107,7 @@
         <div id="symbolLocation" class="row">
           <div id="crumb"></div>
           <span id="symbolLabel" class="name"></span><span class="grow"></span>
-          <button id="explainCode" title="선택 범위나 현재 함수를 Codex에 보내 설명 요청">
+          <button id="explainCode" title="선택 범위나 현재 함수를 AI에 보내 설명 요청">
             <i data-i="bot"></i>코드 설명
           </button>
           <button id="declaration">선언</button
@@ -185,7 +190,7 @@
             <i data-i="book"></i>위키
           </button>
         </nav>
-        <section id="askBox" hidden aria-label="Codex 검색과 설명">
+        <section id="askBox" hidden aria-label="AI 검색과 설명">
           <div class="row askHead">
             <div class="switch">
               <button id="findGraph">그래프 찾기</button><button id="askExplain">코드 설명</button>
@@ -194,7 +199,7 @@
             <button id="closeAsk" class="icon" title="닫기"><i data-i="x"></i></button>
           </div>
           <form id="askForm" class="row">
-            <input id="question" maxlength="800" aria-label="Codex에 질문" autocomplete="off" />
+            <input id="question" maxlength="800" aria-label="AI에 질문" autocomplete="off" />
             <button id="runAsk" type="submit" class="primary">검색</button>
           </form>
           <p id="askHint"></p>
@@ -294,6 +299,15 @@
         ><button id="discard" class="outline">저장 안 함</button
         ><button id="accept" class="primary">저장</button>
       </div>
+    </dialog>
+    <dialog id="accountsBox" aria-labelledby="accountTitle">
+      <div class="row">
+        <h3 id="accountTitle"></h3>
+        <span class="grow"></span
+        ><button class="icon" id="accountsClose" title="닫기"><i data-i="x"></i></button>
+      </div>
+      <div id="accountsContent"></div>
+      <p id="accountState" role="status"></p>
     </dialog>
     <dialog id="studio">
       <div class="toolFrame">

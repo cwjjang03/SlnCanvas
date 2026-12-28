@@ -1,7 +1,7 @@
 import { updates } from './updates'
 import { $, make, action } from './insight'
 import { projects, impact, graphImage, selected, compare, gitView } from './analysis'
-import { preference, keyOf } from './privacy'
+import { preference, keyOf, isCloud, scopeOf } from './privacy'
 export { preference } from './privacy'
 
 function noteKey(ctx) {
@@ -326,22 +326,52 @@ export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, un
           }),
         ),
       )
+      strip(
+        host,
+        button(
+          document.documentElement.lang === 'en' ? 'AI accounts and permissions' : 'AI 계정 및 권한',
+          () => {
+            dlg.close()
+            $('accountOpen').click()
+          },
+        ),
+      )
       if (!p) return
       titles(host, 'AI · ' + p.name)
       const config = preference(ctx)
       const model = make('input')
       model.placeholder = 'Ollama model'
-      model.value = config.model || 'qwen2.5-coder:7b'
+      model.value = (config.provider === 'ollama' && config.model) || 'qwen2.5-coder:7b'
       const select = make('select', 'wide')
       for (const [k, v] of [
         ['off', 'AI 끄기'],
-        ['codex', 'Codex'],
+        ...(!p.engine
+          ? [
+              ['chatgpt', 'ChatGPT'],
+              ['apiKey', 'OpenAI API'],
+            ]
+          : []),
+        ['codex', 'Codex CLI'],
         ['ollama', 'Ollama · 127.0.0.1'],
       ])
         select.add(new Option(v, k, false, k === config.provider))
       model.hidden = select.value !== 'ollama'
       strip(host, select, model)
       async function change() {
+        if (isCloud(select.value)) {
+          dlg.close()
+          $('accountOpen').click()
+          return
+        }
+        if (isCloud(preference(ctx).provider) && !p.engine) {
+          try {
+            await call('account', { op: 'unbind', ...scopeOf(ctx) })
+          } catch (e) {
+            select.value = config.provider
+            notify(e.message)
+            return
+          }
+        }
         model.hidden = select.value !== 'ollama'
         localStorage.setItem(
           keyOf(ctx),

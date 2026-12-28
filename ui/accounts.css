@@ -1,0 +1,123 @@
+#accountOpen {
+  position: relative;
+  flex: none;
+}
+#accountOpen.connected::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--bar);
+}
+body.reading #accountOpen {
+  display: none;
+}
+#accountsBox {
+  width: 490px;
+  max-width: 94vw;
+  max-height: 92vh;
+  overflow: auto;
+}
+#accountsBox section {
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  display: grid;
+  gap: 9px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+#accountsBox p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+#accountsBox .row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#accountsBox .row p {
+  flex: 1;
+}
+#accountsBox .row:empty {
+  display: none;
+}
+#accountsBox label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 5px 0;
+}
+#accountsBox input[type='checkbox'] {
+  accent-color: var(--primary);
+  margin: 0;
+}
+#accountsBox :is(select, input[type='password']) {
+  color: var(--text);
+  background: var(--bg);
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font: inherit;
+  min-width: 140px;
+  width: 0;
+  flex: 1;
+}
+#accountsBox input:focus-visible,
+#accountsBox select:focus-visible {
+  outline: 2px solid var(--primary);
+}
+#accountsBox .accountStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#accountsBox .accountStats > div,
+#accountsBox .welcome {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+#accountsBox .accountStats span {
+  font-size: 12px;
+  color: var(--muted);
+}
+#accountsBox .accountStats strong {
+  display: block;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 5px;
+}
+#accountsBox .usageLink {
+  color: var(--primary);
+  font-size: 12px;
+  padding: 0;
+}
+#accountsBox details {
+  margin-top: 14px;
+}
+#accountsBox summary {
+  cursor: pointer;
+  padding-bottom: 6px;
+  color: var(--muted);
+}
+#accountsBox details p {
+  margin: 4px 0 8px;
+}
+#accountsBox #accountState:not(:empty),
+#cancelLogin {
+  margin-top: 14px;
+}
+#accountsBox #accountState {
+  color: var(--text);
+}
+#sendTitle {
+  overflow-wrap: anywhere;
+}

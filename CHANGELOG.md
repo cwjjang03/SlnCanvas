@@ -1,3 +1,12 @@
+# 1.3.4
+
+This release includes the sign-in, streaming and project settings work for 1.3.2 through 1.3.4.
+
+- Sign in with ChatGPT in the system browser, switch accounts and workspaces, refresh sessions, or sign out. Windows protects local credentials.
+- Search the graph, explain code and investigate changes with streamed Responses API results. Every request has a review step. Stop an answer in progress or follow validated evidence to code.
+- Choose models and permissions per project. See local request and token totals and open the provider's usage page. A separate API key profile is optional.
+- Codex Desktop handoff, MCP, Codex CLI, Ollama and offline navigation remain available.
+
 # 1.3.1
 
 - Consolidated file tabs, context controls, and symbol search. Long filenames keep their extensions visible.
