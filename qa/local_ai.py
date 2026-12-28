@@ -14,7 +14,10 @@ fn main(){
  let mut data=String::new();
  std::io::stdin().read_to_string(&mut data).unwrap();
  assert!(!data.contains("test-profile"));
- let answer=if data.contains("\"data\":[["){
+ let answer=if data.contains("Analyze only the supplied static evidence"){
+   assert!(data.contains("SaveAsync"));
+   r#"{"answer":"sample impact","ids":[0,0,999999]}"#.to_owned()
+ }else if data.contains("\"data\":[["){
    let prefix=data.split_once("\"OrderStore\",\"method\",\"SaveAsync\"").unwrap().0;
    let id=prefix.rsplit_once('[').unwrap().1.trim_end_matches(',').parse::<usize>().unwrap();
    format!(r#"{{"answer":"sample match","ids":[1000000,{id},{id}]}}"#)
@@ -56,6 +59,19 @@ with tempfile.TemporaryDirectory(dir=tmp,prefix="test-profile-") as t:
         q('#sendNow').click()
         expect(q('#askOutput')).to_contain_text('sample explanation')
         print('PASS offline CLI status, preview, approved cross-project search and explanation')
+        q('#closeAsk').click()
+        q('.cm-content').get_by_text('SaveAsync',exact=True).first.dblclick()
+        q('#investigate').click()
+        q('[data-mode=delete]').click()
+        q('#caseSend').click()
+        expect(q('#payload')).to_contain_text('SaveAsync')
+        q('#sendNow').click()
+        expect(q('.caseAnswer')).to_contain_text('sample impact')
+        expect(q('.caseAnswer .navHit')).to_have_count(1)
+        q('.caseAnswer .navHit').click()
+        expect(q('.cm-jumpToken')).to_have_text('SaveAsync')
+        p.keyboard.press('Escape')
+        print('PASS reviewed project evidence, ID filtering and cited source navigation')
         if '--ollama' in sys.argv:
             model=sys.argv[sys.argv.index('--ollama')+1]
             q('#tools').click()

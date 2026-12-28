@@ -5,7 +5,7 @@ import './style.css'
 import { updateVocabulary } from './rider'
 import { icon, projectStyle, setIcon } from './icons'
 import { graph } from './graph'
-import { fileIcon, createEditor, syntax } from './editor'
+import { fileIcon, createEditor, syntax, vocabulary } from './editor'
 import { setupDisplay, revealLine, restoreDisplay } from './appearance'
 import './themes.css'
 import './navigation.css'
@@ -115,7 +115,10 @@ const flow = graph({
     return true
   },
   onSymbols: (idx, path, roles) => {
-    if (view && path === file) updateVocabulary(view, idx, path, roles)
+    if (view && path === file) {
+      updateVocabulary(view, idx, path, roles)
+      vocabulary(view, idx, path)
+    }
   },
   readSelection: () => {
     if (!view) return null
@@ -199,12 +202,76 @@ const explore = explorer({
   notify,
   buffers,
   codePoint,
+  editor: () => view,
+  applyEdits,
   reload: () => load(model.path, true),
   showGraph: () => {
     if (document.body.classList.contains('bigCode')) full('bigCode')
   },
 })
 localize()
+
+async function applyEdits(edits, oldName, newName, hashes, snapshot) {
+  if (switching || saving || edits.length > 6000) throw Error('변경 범위를 줄여 주세요.')
+  switching = true
+  $('code').inert = true
+  const pending = new Map()
+  try {
+    for (const e of edits) {
+      if (!pending.has(e.file)) {
+        const i = model.projects.findIndex((p) => !p.engine && p.files.includes(e.file))
+        if (i < 0) throw Error('프로젝트 소스만 수정할 수 있습니다.')
+        const disk = await call('poll', { solution: model.path, project: i, file: e.file, hash: '' })
+        const existing = tabs.get(e.file)
+        const data = existing?.data || disk
+        const current = existing?.view?.state.doc.toString() ?? disk.text
+        if (
+          !data ||
+          disk.hash !== hashes[e.file] ||
+          data.hash !== disk.hash ||
+          data.eol === '혼합' ||
+          existing?.conflict ||
+          current !== (snapshot[e.file] ?? disk.text)
+        )
+          throw Error('코드가 변경되었습니다. 다시 분석해 주세요.')
+        pending.set(e.file, { existing, i, data, lines: current.split('\n'), changes: [] })
+      }
+      const { lines, changes } = pending.get(e.file)
+      const row = lines[e.line - 1]
+      if (row == null || row.slice(e.start, e.end) !== oldName)
+        throw Error('코드가 변경되었습니다. 다시 분석해 주세요.')
+      changes.push(e)
+    }
+    for (const info of pending.values()) {
+      info.changes.sort((a, b) => a.line - b.line || a.start - b.start)
+      if (info.changes.some((e, i, a) => i && a[i - 1].line === e.line && a[i - 1].end > e.start))
+        throw Error('겹치는 변경 위치')
+    }
+    for (const [path, { existing, i, data, changes }] of pending) {
+      const t = existing || { data, i }
+      if (!t.view)
+        t.view = createEditor(path, data.text, updateText, false, document.createDocumentFragment())
+      tabs.set(path, t)
+      const doc = t.view.state.doc
+      t.view.dispatch({
+        changes: changes.map((e) => ({
+          from: doc.line(e.line).from + e.start,
+          to: doc.line(e.line).from + e.end,
+          insert: newName,
+        })),
+      })
+      t.dirty = t.view.state.doc.toString() !== t.data.text
+    }
+    drawTabs()
+    restoreDisplay(view, syntax(file)[0])
+    for (const path of pending.keys())
+      if (path !== file) await flow.pairChanged(path, tabs.get(path).view.state.doc.toString())
+    await flow.ready()
+  } finally {
+    switching = false
+    $('code').inert = false
+  }
+}
 
 async function openLine(path, line, name, column, selectToken) {
   if (!model) return false
@@ -390,7 +457,10 @@ function updateText(changed = true) {
   const cur = state.selection.main
   const line = state.doc.lineAt(cur.head)
   $('pos').textContent = '줄 ' + line.number + ', 열 ' + (cur.head - line.from + 1)
-  if (changed) flow.changed()
+  if (changed) {
+    flow.changed()
+    explore.changed()
+  }
   const column =
     !cur.empty && cur.from >= line.from && cur.to <= line.to
       ? new TextEncoder().encode(state.sliceDoc(line.from, cur.from)).length
@@ -644,12 +714,16 @@ async function activate(i, f, initial = false) {
     for (const id of ['pos', 'encoding', 'eol', 'language']) $(id).textContent = ''
     $('status').textContent = '파일 없음'
   }
-  titleInfo()
   tree(true)
   drawTabs()
   if (initial) flow.refresh()
-  await flow.load(model, i, file, view?.state.doc.toString() || '', discarded)
-  if (view) updateText(false)
+  try {
+    await flow.load(model, i, file, view?.state.doc.toString() || '', discarded)
+    if (view) updateText(false)
+  } finally {
+    // Report the new location only when the editor and symbol index agree.
+    titleInfo()
+  }
   if (file && !project.engine)
     localStorage.setItem('active:' + model.path, JSON.stringify({ project: project.path, file }))
 }

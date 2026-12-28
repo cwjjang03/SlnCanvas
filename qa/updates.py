@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(dir=tmp) as d:
             const {id,cmd}=JSON.parse(raw)
             if (!['checkUpdate','downloadUpdate','applyUpdate'].includes(cmd)) return post(raw)
             window.updateCalls.push(cmd)
-            if (cmd==='checkUpdate') window.receive({id,result:{version:'1.2.3.4',size:20971520,sha256:'b'.repeat(64)}})
+            if (cmd==='checkUpdate') window.receive({id,result:{version:'2.0.0.1',size:20971520,sha256:'b'.repeat(64)}})
             if (cmd==='downloadUpdate') window.receive({id,result:null})
             if (cmd==='applyUpdate') window.receive({id,error:'Test install blocked'})
           }
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(dir=tmp) as d:
         expect(q('#updateBadge')).to_be_visible()
         q('#dismiss').click()
         q('#updateBadge').click()
-        expect(q('#updates h4')).to_contain_text('1.2.3.4')
+        expect(q('#updates h4')).to_contain_text('2.0.0.1')
         q('#installUpdate').click()
         expect(q('#confirm')).to_be_visible()
         q('#stay').click()

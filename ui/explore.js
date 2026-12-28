@@ -1,3 +1,7 @@
+import { eventInspector } from './signals'
+import { investigation } from './investigate'
+import { compilerPanel, automatic } from './compiler'
+import './analysis.css'
 import { $, make, action, btn, tagTarget } from './insight'
 import { functionAt } from './links'
 import { architecture } from './modules'
@@ -47,7 +51,8 @@ function subject(ctx, point) {
   return found?.length === 1 ? { c: owner, m: found[0] } : {}
 }
 
-export function explorer({ flow, call, notify, buffers, codePoint, reload, showGraph }) {
+export function explorer({ flow, call, notify, buffers, codePoint, reload, showGraph, applyEdits, editor }) {
+  const auto = automatic({ flow, buffers, editor, notify })
   const panel = $('inspector')
   const ctx = flow.context
   const ask = (cmd, params = {}) => call(cmd, { solution: ctx().model.path, ...params })
@@ -65,6 +70,9 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
   }
   const chip = (text, fn) => action('navChip', text, safe(fn))
   const headings = {
+    events: '이벤트 연결',
+    investigate: '경로와 변경 영향',
+    compiler: '코드 검사',
     findUsages: '사용처 찾기',
     goParent: '부모 선언',
     hierarchy: '상속 계층',
@@ -142,14 +150,15 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
     }
     draw()
   }
-  function hits(host, data) {
-    host.replaceChildren()
+  function hits(host, data, page, offset = 0) {
+    if (!offset) host.replaceChildren()
     if (!data.hits.length) host.append(hint('검색 결과가 없습니다.'))
     else {
       section(
         host,
         '검색 결과',
-        data.hits.length +
+        offset +
+          data.hits.length +
           (data.limited ? '+' : '') +
           (data.total ? ' / ' + data.total.toLocaleString() : ''),
       )
@@ -157,6 +166,21 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
         host,
         data.hits.map((h) => () => result(h, h.name || leaf(h.file), '', h.preview || h.file)),
       )
+      if (page && data.limited) {
+        const more = chip('다음 150개', async () => {
+          more.disabled = true
+          try {
+            const start = offset + data.hits.length
+            const rows = await page(start)
+            if (!more.isConnected) return
+            more.remove()
+            hits(host, rows, page, start)
+          } finally {
+            more.disabled = false
+          }
+        })
+        host.append(more)
+      }
     }
   }
   async function enginePage(mode = searchMode, query = searchTerm, folder = scope, auto = false) {
@@ -177,7 +201,13 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
     const form = make('form', 'navForm')
     const select = make('select')
     select.id = 'ueMode'
-    for (const [v, k] of Object.entries({ files: '파일', types: '타입', text: '본문', derived: '파생 타입' }))
+    for (const [v, k] of Object.entries({
+      files: '파일',
+      types: '타입',
+      text: '본문',
+      calls: '호출 후보',
+      derived: '파생 타입',
+    }))
       select.add(new Option(k, v, false, mode === v))
     const input = make('input')
     input.id = 'ueQuery'
@@ -210,9 +240,11 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
       host.replaceChildren(
         hint(searchMode === 'files' ? '파일 검색 중…' : '엔진 소스 분석 중… 편집을 계속할 수 있습니다.'),
       )
-      ask('engineSearch', { mode: searchMode, query: searchTerm, folder: scope })
+      const args = { mode: searchMode, query: searchTerm, folder: scope }
+      const page = (offset) => ask('engineSearch', { ...args, offset })
+      page(0)
         .then((data) => {
-          if (id === searchId && host.isConnected) hits(host, data)
+          if (id === searchId && host.isConnected) hits(host, data, page)
         })
         .catch((e) => {
           if (id === searchId) host.replaceChildren(hint(e.message))
@@ -292,12 +324,16 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
     const host = make('div')
     async function text() {
       host.replaceChildren(hint('파일 검색 중…'))
-      hits(host, await ask('projectText', { query: word, buffers: buffers() }))
+      const values = buffers()
+      const page = (offset) => ask('projectText', { query: word, buffers: values, offset })
+      hits(host, await page(0), page)
     }
     const bar = tools(
       chip('솔루션 본문', text),
+      model.engine && chip('엔진 호출 후보', () => enginePage('calls', word, '', true)),
       model.engine && chip('엔진 본문', () => enginePage('text', word, '', true)),
     )
+    if (c) bar.append(chip('영향 분석', () => analysis({ c, m })))
     body.append(bar, host)
     if (!c || (!m && !local)) return text()
     if (m?.kind === 'method') bar.append(chip('계층', () => hierarchy(point, false)))
@@ -419,6 +455,30 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
       body.append(tools(hint('해석하지 못한 부모'), search))
     }
     if (direct) return
+    if (parents.some((p) => p.bases.length))
+      body.append(
+        chip('최상위 부모까지 찾기', async () => {
+          const path = make('div')
+          body.insertBefore(path, body.querySelector('.navArrow'))
+          const stack = parents.map((p) => ({ c: p, depth: 2 }))
+          const seen = new Set([c.name, ...bases])
+          for (const row of stack) {
+            for (const key of names(row.c)) {
+              if (seen.size >= 64 || ticket !== token) return
+              if (seen.has(key)) continue
+              seen.add(key)
+              await lookup(key, token)
+              if (ticket !== token) return
+              const options = ctx().idx.all.filter((v) => v.name === key)
+              if (!options.length) path.append(hint(row.c.name + ' → ' + key + ' ?'))
+              for (const p of options) {
+                stack.push({ c: p, depth: row.depth + 1 })
+                path.append(result(p, row.c.name + ' → ' + p.name, '↑ ' + row.depth, p.file))
+              }
+            }
+          }
+        }),
+      )
     body.append(make('div', 'navArrow', '↑'))
     body.append(result(m || c, label(c, m), '현재', m?.doc || c.file))
     const kids = [],
@@ -458,20 +518,66 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
     if (model.engine)
       body.append(chip('엔진에서 직접 파생 타입 찾기', () => enginePage('derived', c.name, '', true)))
   }
+  async function visit(t) {
+    const c = ctx().idx.all.find((c) => c.key === t.c.key)
+    const m = t.m && c?.rows.find((m) => m.name === t.m.name && m.args === t.m.args)
+    if (!c || (t.m && !m)) return notify('코드가 변경되었습니다. 다시 분석해 주세요.')
+    close()
+    return flow.visit(c, m)
+  }
+  function api(id, title) {
+    const body = open(id, title)
+    return {
+      ctx: ctx(),
+      body,
+      tools,
+      chip,
+      hint,
+      result,
+      section,
+      list,
+      visit,
+      analysis,
+      enginePage,
+      live: ctx,
+      call,
+    }
+  }
+  function analysis(t) {
+    if (t?.c) {
+      const c = ctx().idx.all.find((c) => c.key === t.c.key)
+      const m = t.m && c?.rows.find((m) => m.name === t.m.name && m.args === t.m.args)
+      t = { c, m }
+    }
+    investigation({ ...api('investigate', t?.c ? label(t.c, t.m) : ctx().model.name), focus: t })
+  }
   const run = safe(async (id) => {
     const token = ticket
     if (!ctx().model || !(await flow.ready()) || token !== ticket) return
     const point = codePoint()
     if (id === 'engine') return enginePage()
     if (id === 'architecture') {
-      const body = open(id, 'Build.cs  /  SLN')
+      const config = api(id, 'Build.cs  /  SLN')
+      const { body } = config
       body.append(hint('모듈 의존성 분석 중…'))
       const data = await ask('modules', { buffers: buffers() })
-      if (body.isConnected)
-        architecture({ body, data, ctx: ctx(), tools, chip, hint, result, section, list, enginePage })
+      if (body.isConnected) architecture({ ...config, data, ctx: ctx() })
       return
     }
     if (ctx().loading) return notify('프로젝트 분석 중…')
+    const picked = subject(ctx(), point)
+    const focus = picked?.c ? picked : { c: ctx().type, m: ctx().active }
+    if (id === 'events') return eventInspector({ ...api(id, ctx().type?.name || ''), point: focus })
+    if (id === 'investigate') return analysis(focus)
+    if (id === 'compiler')
+      return compilerPanel({
+        ...api(id, ctx().file.split('/').at(-1)),
+        flow,
+        buffers,
+        point,
+        applyEdits,
+        auto,
+      })
     if (id === 'findUsages') {
       const edge = point && functionAt(ctx().idx, point)
       if (edge && !edge.target && edge.receiverType && engineType(edge.receiverType) && ctx().model.engine) {
@@ -497,6 +603,10 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
       Cu: 'goParent',
       Ch: 'hierarchy',
       CAb: 'hierarchy',
+      f2: 'compiler',
+      CAt: 'events',
+      CAi: 'investigate',
+      CAd: 'compiler',
       CAa: 'architecture',
       CAe: 'engine',
     }[k]
@@ -508,8 +618,9 @@ export function explorer({ flow, call, notify, buffers, codePoint, reload, showG
   }
   function reset() {
     close()
+    auto.toggle(false)
     searchMode = 'files'
     searchTerm = scope = ''
   }
-  return { run, resolve, key, reset }
+  return { run, resolve, key, reset, changed: auto.changed }
 }

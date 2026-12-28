@@ -39,7 +39,7 @@ const synonyms = {
   생성: 'create spawn',
   갱신: 'update refresh',
 }
-function candidates(idx, q) {
+export function candidates(idx, q) {
   const words = new Set(
     splitWords(q).map((w) =>
       w.replace(/(?:으로|에서|하고|하는|되는|해줘|하는지|이랑|까지|을|를|가|는|이|에)$/, ''),

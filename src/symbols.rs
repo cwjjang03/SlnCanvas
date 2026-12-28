@@ -28,6 +28,8 @@ pub struct Member {
     invocations: Vec<Invocation>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     addresses: Vec<(String, String, usize, usize)>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    reflection: String,
     qualified: Vec<(String, String, usize, usize)>,
     sites: BTreeMap<String, usize>,
     uses: BTreeMap<String, Vec<usize>>,
@@ -45,6 +47,8 @@ pub struct Member {
 struct Invocation {
     name: String,
     receiver: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    arguments: Vec<String>,
     argc: usize,
     line: usize,
     column: usize,
@@ -284,6 +288,17 @@ fn scan_body(n: Node, s: &str, m: &mut Member, depth: u32) {
                     m.invocations.push(Invocation {
                         name: t.clone(),
                         receiver,
+                        arguments: n
+                            .child_by_field_name("arguments")
+                            .map(|a| {
+                                kids(a)
+                                    .into_iter()
+                                    .filter(|c| c.kind() != "comment")
+                                    .take(12)
+                                    .map(|arg| tidy(text(arg, s)).chars().take(160).collect())
+                                    .collect()
+                            })
+                            .unwrap_or_default(),
                         argc,
                         line: ln(v),
                         column,
@@ -697,6 +712,34 @@ pub fn parse(file: &str, src: &str) -> Result<Unit> {
 }
 
 impl Unit {
+    pub fn call_sites(&self, name: &str, out: &mut Vec<serde_json::Value>, limit: usize) {
+        for c in &self.classes {
+            for member in &c.members {
+                let mut emit = |line: usize, column: usize, label: &str| {
+                    if out.len() < limit {
+                        out.push(serde_json::json!({"file":self.file,"name":name,"line":line,"column":column,"preview":format!("{}::{}  →  {label}",c.name,member.name)}))
+                    }
+                };
+                for s in member.invocations.iter().filter(|s| s.name == name) {
+                    let prefix = if s.receiver.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{} · ", s.receiver)
+                    };
+                    emit(
+                        s.line,
+                        s.column,
+                        &format!("{prefix}{name}({})", s.arguments.join(", ")),
+                    )
+                }
+                for (owner, target, line, col) in &member.addresses {
+                    if target == name {
+                        emit(*line, *col, &format!("&{owner}::{target}"))
+                    }
+                }
+            }
+        }
+    }
     pub fn implements(&self, owner: &str, method: &str) -> bool {
         self.classes.iter().any(|c| {
             c.kind == "impl"
@@ -708,6 +751,32 @@ impl Unit {
 
 pub fn editor_parse(file: &str, src: &str) -> Result<Unit> {
     parse_unit(file, src, true)
+}
+
+fn reflection(lines: &[&str], line: usize, name: &str) -> String {
+    let Some(row) = lines.get(line.saturating_sub(1)) else {
+        return String::new();
+    };
+    let prior = &lines[line.saturating_sub(10)..line.saturating_sub(1)];
+    let mut leading = prior.join("\n");
+    leading.push('\n');
+    leading.push_str(row.split_once(name).map_or(*row, |x| x.0));
+    let recent = leading.rsplit([';', '{', '}']).next().unwrap_or("");
+    static MACRO: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?s)(?:UFUNCTION|UPROPERTY)\s*\((?:[^()]|\([^()]*\))*\)").unwrap()
+    });
+    MACRO
+        .find_iter(recent)
+        .last()
+        .filter(|m| {
+            !recent[..m.start()]
+                .rsplit('\n')
+                .next()
+                .unwrap_or("")
+                .contains("//")
+        })
+        .map(|m| tidy(m.as_str()).chars().take(600).collect())
+        .unwrap_or_default()
 }
 
 fn parse_unit(file: &str, src: &str, for_editor: bool) -> Result<Unit> {
@@ -750,6 +819,9 @@ fn parse_unit(file: &str, src: &str, for_editor: bool) -> Result<Unit> {
     for c in &mut unit.classes {
         for m in &mut c.members {
             m.doc = leading_note(&lines, m.line);
+            if !file.ends_with(".cs") {
+                m.reflection = reflection(&lines, m.line, &m.name);
+            }
             if m.kind != "method"
                 && let Some(line) = lines.get(m.line - 1)
                 && line.contains(&m.name)
@@ -781,11 +853,17 @@ pub fn index(sln: &Solution) -> Result<serde_json::Value> {
     }
     let rows: Vec<_> = files.into_iter().collect();
     let threads = std::thread::available_parallelism().map_or(3, |n| n.get().clamp(1, 6));
+    let cache = crate::cache::path("project", &sln.path);
+    type Snapshot = BTreeMap<String, (String, serde_json::Value)>;
+    let mut saved: Snapshot = crate::cache::read(&cache);
+    let mut reused = 0;
     let mut units = vec![];
     let mut failures = vec![];
     let mut warnings = vec![];
+    let mut current = Snapshot::new();
     std::thread::scope(|scope| -> Result<()> {
         let mut workers = vec![];
+        let old = &saved;
         for batch in rows.chunks(rows.len().div_ceil(threads).max(1)) {
             workers.push(scope.spawn(move || {
                 batch
@@ -793,7 +871,15 @@ pub fn index(sln: &Solution) -> Result<serde_json::Value> {
                     .map(|&(f, i)| {
                         let result = (|| -> Result<_> {
                             let doc = document::read(&sln.file(i, f)?)?;
-                            Ok((parse(f, &doc.text)?, doc.eol == "혼합"))
+                            let fresh = old.get(f).is_some_and(|(hash, u)| {
+                                *hash == doc.hash && u["file"] == *f && u["classes"].is_array()
+                            });
+                            let unit = if fresh {
+                                None
+                            } else {
+                                Some(serde_json::to_value(parse(f, &doc.text)?)?)
+                            };
+                            Ok((unit, doc.hash, doc.eol == "혼합"))
                         })();
                         (f, result)
                     })
@@ -806,14 +892,14 @@ pub fn index(sln: &Solution) -> Result<serde_json::Value> {
                 .map_err(|_| anyhow::anyhow!("Parser thread failed"))?
             {
                 match result {
-                    Ok((u, mixed)) => {
+                    Ok((u, hash, mixed)) => {
+                        if u.is_none() {
+                            reused += 1
+                        }
+                        current.insert(file.clone(), (hash, u.unwrap_or_default()));
                         if mixed {
                             warnings.push(format!("Mixed EOL / read only · {file}"));
                         }
-                        if u.partial {
-                            warnings.push(format!("Partial syntax · {file}"));
-                        }
-                        units.push(u)
                     }
                     Err(e) => failures.push(format!("{file} · {e:#}")),
                 }
@@ -821,8 +907,20 @@ pub fn index(sln: &Solution) -> Result<serde_json::Value> {
         }
         Ok(())
     })?;
+    for (file, (_, u)) in &mut current {
+        if u.is_null() {
+            *u = saved.remove(file).unwrap().1
+        }
+        if u["partial"] == true {
+            warnings.push(format!("Partial syntax · {file}"))
+        }
+    }
+    if current.len() != reused || !saved.is_empty() {
+        crate::cache::put(&cache, &current)
+    }
+    units.extend(current.into_values().map(|v| v.1));
     Ok(
-        serde_json::json!({"units":units,"report":{"parsed":units.len(),"skipped":skipped,"failures":failures,"warnings":warnings}}),
+        serde_json::json!({"units":units,"report":{"reused":reused,"parsed":units.len(),"skipped":skipped,"failures":failures,"warnings":warnings}}),
     )
 }
 

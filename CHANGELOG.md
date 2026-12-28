@@ -1,3 +1,12 @@
+# 1.3.0
+
+- Trace hypothetical branches, loops and variable changes from the flow graph. Save scenarios, search nodes and navigate with the minimap.
+- Follow Unreal timers, delegates, RPCs, replication callbacks and references from copied Blueprint nodes.
+- Explore project systems by module and folder, pin favorites and drill down to code. Review dependency changes alongside Git diffs.
+- Cache saved source analysis and engine header types, page through engine results and search call candidates.
+- Inspect Roslyn and clangd diagnostics, preview symbol renames in editable tabs and complete project symbols.
+- Investigate changes and execution paths locally or submit reviewed evidence to the configured AI provider.
+
 # 0.8.0
 
 - Browse a locally installed Unreal Engine and plugin sources read only. Detect the engine from the project or select it manually.

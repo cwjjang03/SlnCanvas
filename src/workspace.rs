@@ -271,10 +271,12 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
     );
     let dotnet = find_exe(&["dotnet.exe"]).context(".NET SDK 9+ required")?;
     let mut sources = serde_json::Map::new();
+    let mut hashes = serde_json::Map::new();
     let mut total = 0;
     for (i, p) in s.projects.iter().enumerate() {
         for f in &p.files {
-            if sources.contains_key(f)
+            if f.starts_with("Intermediate/")
+                || sources.contains_key(f)
                 || !symbols::supported(f)
                 || cs != f.to_lowercase().ends_with(".cs")
             {
@@ -289,6 +291,9 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
                 total <= 64 * 1024 * 1024,
                 "Semantic analysis limited to 64 MiB"
             );
+            if !a["rename"].is_null() {
+                hashes.insert(f.clone(), json!(doc.hash));
+            }
             sources.insert(f.clone(), json!(text));
         }
     }
@@ -296,7 +301,10 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
     let clang = if cs {
         None
     } else {
-        Some(find_exe(&["clangd.exe"]).context("Install clangd and add it to PATH")?)
+        Some(find_exe(&["clangd.exe"]).or_else(||{
+ let dir=PathBuf::from(env::var_os("ProgramFiles")?);
+ [r"LLVM\bin\clangd.exe",r"Android\Android Studio\plugins\c-clangd-plugin\bin\clang\win\x64\clangd.exe"].into_iter().map(|v|dir.join(v)).find(|p|p.is_file())
+}).context("Install clangd and add it to PATH")?)
     };
     let mut child = Command::new(dotnet)
         .arg(&bridge)
@@ -306,7 +314,12 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
-    let input = json!({"sources":sources,"file":file,"sites":a["sites"],"clang":clang});
+    let options = if cs {
+        json!({"origin":"Roslyn"})
+    } else {
+        crate::compile::options(s, file)
+    };
+    let input = json!({"sources":sources,"file":file,"sites":a["sites"],"clang":clang,"options":options,"rename":a["rename"]});
     let mut pipe = child.stdin.take().context("No analyzer")?;
     std::thread::spawn(move || {
         let _ = pipe.write_all(input.to_string().as_bytes());
@@ -320,5 +333,7 @@ pub fn semantic(s: &Solution, a: &Value) -> Result<Value> {
             .take(420)
             .collect::<String>()
     );
-    Ok(serde_json::from_slice(&out.stdout)?)
+    let mut data: Value = serde_json::from_slice(&out.stdout)?;
+    data["hashes"] = Value::Object(hashes);
+    Ok(data)
 }

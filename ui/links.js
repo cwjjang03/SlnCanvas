@@ -1,3 +1,4 @@
+import { signals } from './signals'
 // Keep ambiguous sites in the graph without inventing a definition.
 const bare = (s) =>
   (s || '')
@@ -197,5 +198,6 @@ export function connect(idx, model, semantic = new Map()) {
       }
     }
   Object.assign(idx, { byProject: byFile, owners, outgoing, incoming, addresses, uses, reads })
+  idx.signals = signals(idx)
   return idx
 }

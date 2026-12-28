@@ -314,6 +314,10 @@ export async function gitView(ctx, host, call, open, save) {
         edges = [],
         list = make('div')
       const changed = new Map()
+      const connections = make('details', 'gitArchitecture')
+      const summary = make('summary', '', '의존 관계 변경')
+      connections.append(summary)
+      let linkCount = 0
       for (const row of data.rows) {
         const { file, before, after } = row
         const show = () => {
@@ -323,9 +327,23 @@ export async function gitView(ctx, host, call, open, save) {
         }
         const button = action('toolRow', file, show)
         list.append(button)
+        const links = (unit) =>
+          new Set([
+            ...unit.includes.map(([name]) => '#include ' + name),
+            ...unit.classes.flatMap((c) => [
+              ...c.bases.map((name) => c.name + ' → ' + name),
+              ...c.members.flatMap((m) =>
+                (m.invocations || []).map(
+                  (s) => c.name + '::' + m.name + ' → ' + [s.receiver, s.name].filter(Boolean).join('.'),
+                ),
+              ),
+            ]),
+          ])
+        const beforeAfter = []
         const versions = await Promise.all(
-          [before, after].map(async (text) => {
+          [before, after].map(async (text, i) => {
             const unit = await call('parse', { file, text })
+            beforeAfter[i] = links(unit)
             const lines = text.split('\n')
             return new Map(
               unit.classes.flatMap((c) =>
@@ -338,6 +356,12 @@ export async function gitView(ctx, host, call, open, save) {
           }),
         )
         const [old, current] = versions
+        for (const [i, values] of beforeAfter.entries())
+          for (const link of values) {
+            if (beforeAfter[1 - i].has(link)) continue
+            linkCount++
+            connections.append(action('toolRow', (i ? '+ ' : '− ') + link, show, file))
+          }
         for (const key of new Set([...old.keys(), ...current.keys()])) {
           if (old.get(key)?.body === current.get(key)?.body) continue
           const { c, m } = current.get(key) || old.get(key)
@@ -375,6 +399,10 @@ export async function gitView(ctx, host, call, open, save) {
             })
           }
         }
+      if (linkCount) {
+        summary.textContent += ' · ' + linkCount
+        result.append(connections)
+      }
       if (nodes.length) result.append(make('p', 'lead', '변경한 심볼 → 현재 솔루션의 사용처'))
       scene(result, nodes.slice(0, 180), edges, save)
       if (nodes.length > 180) result.append(make('small', '', '180 / ' + nodes.length))

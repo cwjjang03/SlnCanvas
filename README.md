@@ -48,14 +48,26 @@ Click a result in the right pane to move the editor on the left. Esc closes the 
 SlnCanvas resolves the adjacent `.uproject` engine association through the Windows registry. For custom builds, use **UE source → Choose engine folder** and choose the installation directory, Engine or Engine/Source. The per-solution override lives under `%LOCALAPPDATA%\SlnCanvas\Engines`. Install engine source locally. The release includes no engine code.
 
 - Engine and plugin C++ and C# files open read only. SlnCanvas parses source pairs on demand. Ctrl+R reloads the solution and clears the in-memory engine catalog after external changes.
-- Usage analysis covers the indexed solution and loaded engine files. Unresolved calls with matching names are listed separately. **Search solution text** and **Search engine text** extend the search to case-sensitive occurrences including declarations and comments. Results are limited to 150. The initial engine type search can take some time to scan headers.
+- Usage analysis covers the indexed solution and loaded engine files. Unresolved calls with matching names are listed separately. **Search solution text** and **Search engine text** extend the search to case-sensitive occurrences including declarations and comments. Results are paged in groups of 150. Engine call candidates match parsed calls by name. The initial engine type search can take some time to scan headers.
 - The module map reads literal public, private and dynamic module dependencies from `Build.cs` without running build scripts or evaluating conditions. Other solutions show project references and statically resolved calls.
+
+## Trace a change in 1.3
+
+1. Open **Ctrl+Alt+A → System map**. Pin a system, follow incoming or outgoing edges and drill into a type, method or field. Groups reflect module and folder structure. The Git comparison also highlights changed dependencies.
+2. Expand **Simulate** in a method flow. Supply booleans or numbers and step through branches and state changes. Save up to ten scenarios per function for this session. Search the graph with Enter or Shift+Enter and jump to the selected line with Ctrl+Enter.
+3. Use **Ctrl+Alt+T** for timer targets, delegate bindings, broadcasts, RPCs and replication callbacks. Paste Blueprint nodes copied from Unreal Editor to look for C++ references. Matching names may refer to different instances.
+4. Open **Ctrl+Alt+I** to inspect impact, call order, conditions, removal risks or project structure. Keep the selection pinned or use the question to find a target. Local tracing follows up to three levels and shows up to 90 evidence rows. Review the request before sending to AI. Follow the returned references back to source.
+5. Use **Ctrl+Space** for symbol suggestions. **Ctrl+Alt+D** opens diagnostics and optional idle checks. Select a name and use **F2** to preview compiler references. Apply the edits to tabs, review and save each file. Check string, reflection and Blueprint references separately.
+
+Scenarios evaluate basic comparisons, arithmetic, logical operations and assignments for up to 160 steps. Unknown values are shown as `?`. Choose unresolved branches manually. The app does not run the game, simulate external side effects, verify runtime delivery or parse binary `.uasset` files.
 
 ## Analysis limits
 
 Tree-sitter indexes C# and C/C++ source across projects inside the solution folder. The app reads project XML as data. It skips external project links and generated Intermediate sources. A connected Unreal Engine is a separate read-only source root. Conditional MSBuild evaluation, generated code, .slnf, runtime dispatch, reflection, macros and overloads may be incomplete. Other languages are editor-only. Uncertain calls expose the site and candidates. Syntax diagnostics are approximate.
 
-Optional Resolve calls uses the .NET 9 SDK and the bundled helper for the current file. C# uses Roslyn with the available runtime references and a combined source compilation. C++ also needs clangd.exe on PATH. It operates on a temporary source copy without project flags or compilation databases. Results are temporary and invalidated when sources change. This does not execute project builds.
+Optional compiler checks use the .NET 9 SDK and the bundled helper. C# uses Roslyn and a combined source compilation with runtime references. C++ requires clangd. SlnCanvas reads a subset of include paths, defines and standard flags from a solution-root `compile_commands.json` or a supported Win64 UnrealEditor Development build and uses a temporary source copy. Check the reported settings source and flag count. Default options apply when settings are missing. Diagnostics can differ from actual builds. Build scripts are never invoked.
+
+Local caches in `%LOCALAPPDATA%\SlnCanvas\Index` may contain paths, symbols, comments and snippets from saved sources. Unsaved buffers are excluded. Exit the app and remove this directory to rebuild the caches.
 
 ## AI and external Codex Desktop
 
@@ -74,6 +86,8 @@ python -m pip install playwright
 python qa/smoke.py
 python qa/layout.py
 python qa/features.py
+python qa/navigation.py
+python qa/research.py  # set SLNCANVAS_QA_BRIDGE as in windows.yml and optionally SLNCANVAS_QA_CLANGD=1
 python qa/portable.py
 python qa/local_ai.py
 python qa/updates.py

@@ -25,11 +25,12 @@ const MAX_BYTES: u64 = 4 * 1024 * 1024;
 pub struct Engine {
     root: PathBuf,
     files: OnceLock<Vec<String>>,
+    stamps: OnceLock<BTreeMap<String, (u64, u64)>>,
     types: OnceLock<Vec<Hit>>,
     modules: OnceLock<Vec<Module>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, serde::Deserialize)]
 struct Hit {
     file: String,
     name: String,
@@ -104,6 +105,9 @@ fn build_file(f: &str) -> bool {
 }
 
 impl Engine {
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
     fn new(dir: &Path) -> Option<Self> {
         let base = if dir.join("Engine/Source/Runtime").is_dir() {
             dir.join("Engine")
@@ -121,6 +125,7 @@ impl Engine {
         Some(Self {
             root,
             files: OnceLock::new(),
+            stamps: OnceLock::new(),
             types: OnceLock::new(),
             modules: OnceLock::new(),
         })
@@ -174,6 +179,7 @@ impl Engine {
     fn files(&self) -> &[String] {
         self.files.get_or_init(|| {
             let mut files = vec![];
+            let mut stamps = BTreeMap::new();
             for part in ["Source", "Plugins"] {
                 let dir = self.root.join(part);
                 if !dir.canonicalize().is_ok_and(|p| p.starts_with(&self.root)) {
@@ -214,10 +220,19 @@ impl Engine {
                         && !path.ends_with(".generated.h")
                         && !path.ends_with(".gen.cpp")
                     {
-                        files.push(format!("{PREFIX}{path}"))
+                        let name = format!("{PREFIX}{path}");
+                        if header(&name)
+                            && let Ok(meta) = entry.metadata()
+                            && let Ok(modified) = meta.modified()
+                            && let Ok(ts) = modified.duration_since(std::time::UNIX_EPOCH)
+                        {
+                            stamps.insert(name.clone(), (meta.len(), ts.as_nanos() as u64));
+                        }
+                        files.push(name)
                     }
                 }
             }
+            let _ = self.stamps.set(stamps);
             files.sort_unstable();
             files
         })
@@ -321,8 +336,25 @@ impl Engine {
     }
 
     fn index_types(&self) -> &[Hit] {
-        self.types
-            .get_or_init(|| self.collect_sources(header, usize::MAX, type_hits))
+        self.types.get_or_init(|| {
+            self.files();
+            let stamps = self.stamps.get().unwrap();
+            let cache = crate::cache::path("engine", &display(&self.root));
+            type Types = (BTreeMap<String, (u64, u64)>, Vec<Hit>);
+            let (old, mut hits): Types = crate::cache::read(&cache);
+            let unchanged = |f: &str| stamps.get(f).is_some_and(|stamp| old.get(f) == Some(stamp));
+            hits.retain(|h| unchanged(&h.file));
+            hits.extend(self.collect_sources(
+                |f| header(f) && !unchanged(f),
+                usize::MAX,
+                type_hits,
+            ));
+            hits.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
+            if stamps != &old {
+                crate::cache::put(&cache, &(stamps, &hits))
+            }
+            hits
+        })
     }
     fn lookup(&self, name: &str) -> Vec<&str> {
         let short = if name.starts_with(['U', 'A', 'I', 'S', 'F', 'E', 'T']) {
@@ -367,6 +399,8 @@ impl Engine {
             return Ok(json!(self.lookup(q)));
         }
         let mode = string(args, "mode")?;
+        let offset = page_offset(args)?;
+        let end = offset + LIMIT;
         let filter = args["folder"].as_str().unwrap_or_default().to_lowercase();
         let accepts = |f: &str| filter.is_empty() || f.to_lowercase().contains(&filter);
         let key = q.to_lowercase();
@@ -389,8 +423,8 @@ impl Engine {
                         f.len(),
                     )
                 });
-                partial = files.len() > LIMIT;
-                for f in files.into_iter().take(LIMIT) {
+                partial = files.len() > end;
+                for f in files.into_iter().skip(offset).take(LIMIT) {
                     hits.push(json!({"file":f,"line":1}))
                 }
             }
@@ -418,8 +452,13 @@ impl Engine {
                         h.name.len(),
                     )
                 });
-                partial = rows.len() > LIMIT;
-                hits = rows.into_iter().take(LIMIT).map(|h| json!(h)).collect()
+                partial = rows.len() > end;
+                hits = rows
+                    .into_iter()
+                    .skip(offset)
+                    .take(LIMIT)
+                    .map(|h| json!(h))
+                    .collect()
             }
             "implementation" => {
                 let header = string(args, "file")?;
@@ -439,12 +478,28 @@ impl Engine {
                 );
                 partial = hits.len() >= 8;
             }
+            "calls" => {
+                ensure!(
+                    q.chars().count() >= 2 && q.chars().all(|c| c.is_alphanumeric() || c == '_'),
+                    "함수 이름을 입력하세요."
+                );
+                hits = self.collect_sources(accepts, end + 1, |file, src, rows| {
+                    if src.contains(q)
+                        && let Ok(unit) = symbols::parse(file, src)
+                    {
+                        unit.call_sites(q, rows, end + 1)
+                    }
+                });
+                partial = hits.len() > end;
+                hits = hits.into_iter().skip(offset).take(LIMIT).collect();
+            }
             "text" => {
                 ensure!(q.chars().count() >= 2, "두 글자 이상 입력하세요.");
-                hits = self.collect_sources(accepts, LIMIT, |file, src, hits| {
-                    text_hits(file, src, q, hits)
+                hits = self.collect_sources(accepts, end + 1, |file, src, hits| {
+                    text_hits(file, src, q, hits, end + 1)
                 });
-                partial = hits.len() >= LIMIT;
+                partial = hits.len() > end;
+                hits = hits.into_iter().skip(offset).take(LIMIT).collect();
             }
             _ => bail!("Unknown source search"),
         }
@@ -493,7 +548,12 @@ fn type_hits(file: &str, source: &str, out: &mut Vec<Hit>) {
     }
 }
 
-fn text_hits(file: &str, src: &str, q: &str, hits: &mut Vec<Value>) {
+fn page_offset(args: &Value) -> Result<usize> {
+    let n = args["offset"].as_u64().unwrap_or_default();
+    ensure!(n <= 100_000, "검색 범위를 좁혀 주세요.");
+    Ok(n as usize)
+}
+fn text_hits(file: &str, src: &str, q: &str, hits: &mut Vec<Value>, limit: usize) {
     if !src.contains(q) {
         return;
     }
@@ -509,7 +569,7 @@ fn text_hits(file: &str, src: &str, q: &str, hits: &mut Vec<Value>) {
             }
             hits.push(json!({"file":file,"name":q,"line":i+1,"column":column,
                 "preview":row.trim().chars().take(240).collect::<String>()}));
-            if hits.len() >= LIMIT {
+            if hits.len() >= limit {
                 return;
             }
         }
@@ -518,6 +578,8 @@ fn text_hits(file: &str, src: &str, q: &str, hits: &mut Vec<Value>) {
 
 pub fn project_text(s: &Solution, a: &Value) -> Result<Value> {
     let q = string(a, "query")?;
+    let offset = page_offset(a)?;
+    let end = offset + LIMIT;
     ensure!(
         !q.trim().is_empty() && q.len() <= 180,
         "검색어가 필요합니다."
@@ -530,18 +592,18 @@ pub fn project_text(s: &Solution, a: &Value) -> Result<Value> {
                 continue;
             }
             if let Some(buffer) = a["buffers"][f].as_str() {
-                text_hits(f, buffer, q, &mut hits)
+                text_hits(f, buffer, q, &mut hits, end + 1)
             } else if let Ok(path) = s.file(i, f)
                 && let Ok(doc) = document::read(&path)
             {
-                text_hits(f, &doc.text, q, &mut hits)
+                text_hits(f, &doc.text, q, &mut hits, end + 1)
             }
-            if hits.len() >= LIMIT {
-                return Ok(json!({"hits":hits,"limited":true}));
+            if hits.len() > end {
+                return Ok(json!({"hits":&hits[offset..end],"limited":true}));
             }
         }
     }
-    Ok(json!({"hits":hits,"limited":false}))
+    Ok(json!({"hits":hits.get(offset..).unwrap_or_default(),"limited":false}))
 }
 
 static COMMENTS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)/\*.*?\*/|//[^\n]*").unwrap());
@@ -655,7 +717,13 @@ mod tests {
     #[test]
     fn refs_include_byte_positions() {
         let mut hits = vec![];
-        text_hits("test.cpp", "한글 Run(); Run(); DoRun();", "Run", &mut hits);
+        text_hits(
+            "test.cpp",
+            "한글 Run(); Run(); DoRun();",
+            "Run",
+            &mut hits,
+            LIMIT,
+        );
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[1]["column"], 14)
     }

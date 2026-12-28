@@ -296,6 +296,13 @@ export function studio({ flow, call, notify, buffers, tabs, confirm, docArgs, un
         return
       }
       titles(host, ctx.model.name + ' · ' + r.parsed + ' files')
+      host.append(
+        make(
+          'p',
+          'muted',
+          'Index · ' + (r.reused || 0) + ' cached / ' + (r.parsed - (r.reused || 0)) + ' parsed',
+        ),
+      )
       strip(host, button('정밀 분석', precise), make('span', 'muted', 'Roslyn / clangd · ' + ctx.file))
       for (const [k, label] of [
         ['failures', '실패'],

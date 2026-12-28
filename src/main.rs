@@ -1,6 +1,8 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
 mod ask;
+mod cache;
+mod compile;
 mod desktop;
 mod document;
 mod fonts;

@@ -45,13 +45,61 @@ export function fileIcon(el, name) {
   el.className = 'fileIcon ' + style
   el.textContent = lang === 'XML' ? '</>' : lang.length > 3 ? '{}' : lang
 }
-export function createEditor(file, text, changed, readOnly = false) {
+const vocab = new WeakMap()
+export function vocabulary(view, idx, path) {
+  const labels = new Map()
+  const add = (label, type, detail) => {
+    if (label && !labels.has(label) && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(label))
+      labels.set(label, { label, type, detail })
+  }
+  for (const c of [...(idx.byFile.get(path) || []), ...idx.all]) {
+    add(c.name, 'class', c.kind)
+    for (const m of c.rows) {
+      add(m.name, m.kind === 'method' ? 'method' : 'property', c.name + (m.args || ''))
+      if (c.file === path || m.impl?.file === path)
+        for (const [n, t] of (m.impl || m).locals || []) add(n, 'variable', t)
+    }
+  }
+  if (/\.(cpp|h|hpp)$/i.test(path))
+    for (const keyword of [
+      'UFUNCTION',
+      'UPROPERTY',
+      'UCLASS',
+      'GENERATED_BODY',
+      'BlueprintCallable',
+      'BlueprintReadOnly',
+      'ReplicatedUsing',
+      'GetWorld',
+      'GetTimerManager',
+      'AddDynamic',
+      'Broadcast',
+    ])
+      add(keyword, 'keyword', 'UE')
+  vocab.set(view, [...labels.values()])
+}
+function suggest(ctx) {
+  const word = ctx.matchBefore(/[\p{L}_][\p{L}\p{N}_]*$/u)
+  if (!ctx.explicit && (!word || word.text.length < 3)) return null
+  const term = (word?.text || '').toLowerCase()
+  const items = vocab.get(ctx.view)
+  if (!items) return null
+  const options = items.filter((i) => i.label.toLowerCase().startsWith(term)).slice(0, 100)
+  return options.length ? { from: word?.from ?? ctx.pos, options } : null
+}
+export function createEditor(
+  file,
+  text,
+  changed,
+  readOnly = false,
+  parent = document.getElementById('editor'),
+) {
   readOnly ||= file.startsWith('UE:/')
   return new EditorView({
-    parent: document.getElementById('editor'),
+    parent,
     doc: text,
     extensions: [
       basicSetup,
+      EditorState.languageData.of(() => (readOnly ? [] : [{ autocomplete: suggest }])),
       oneDarkTheme,
       editorDisplay(colors, syntax(file)[0]),
       indentUnit.of('    '),
@@ -65,7 +113,7 @@ export function createEditor(file, text, changed, readOnly = false) {
         ...(readOnly ? { tabindex: '0' } : {}),
       }),
       EditorView.updateListener.of((u) => {
-        if (u.docChanged || u.selectionSet) changed(u.docChanged)
+        if ((u.docChanged || u.selectionSet) && u.view.dom.isConnected) changed(u.docChanged)
       }),
     ],
   })

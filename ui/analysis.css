@@ -1,0 +1,406 @@
+#analysisActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex: none;
+  background: var(--side);
+  padding: 1px 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+#analysisActions button {
+  height: 25px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+}
+#analysisActions svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+#analysisActions button[aria-pressed='true'],
+#inspector button[aria-pressed='true'],
+#analysisActions button:hover {
+  background: var(--soft);
+  color: var(--primary);
+}
+#navActions {
+  flex: none;
+}
+#inspector .investSearch,
+.caseQuestion,
+.blueprintPaste {
+  display: block;
+  width: 100%;
+  margin: 7px 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+.caseQuestion,
+.blueprintPaste {
+  min-height: 65px;
+  resize: vertical;
+  background: var(--side);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 5px;
+  padding: 8px;
+  font-family: inherit;
+}
+.eventTrack {
+  border-left: 2px solid var(--secondary);
+  margin: 14px 0 20px;
+  padding-left: 12px;
+}
+.eventTrack .navTools strong {
+  color: var(--secondary);
+  font: 600 12px var(--mono);
+}
+.eventTrack .navTools code {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 55px;
+  color: var(--detail);
+}
+.eventTrack .navPreview,
+.evidenceStep .navHitTop code,
+.caseAnswer .navHitTop code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.caseAnswer {
+  color: var(--text);
+  white-space: pre-wrap;
+  line-height: 1.75;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.caseAnswer p {
+  background: var(--side);
+  padding: 12px 16px;
+  border-left: 2px solid var(--detail);
+}
+.evidenceStep,
+.atlasGroup,
+.simStep,
+.simTools,
+.simInputs,
+.checkAuto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.evidenceStep .navHit {
+  flex: 1;
+  min-width: 0;
+}
+.evidenceStep .navChip {
+  padding: 0;
+  width: 25px;
+  flex: none;
+}
+#inspector .checkAuto input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+}
+.checkAuto {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+#inspectNow,
+#caseSend,
+#applyRename,
+.simRun {
+  background: var(--primary);
+  color: var(--onPrimary);
+  font-weight: 600;
+}
+.atlasItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: 13px/1.45 var(--mono);
+  border-radius: 4px;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  background: var(--side);
+  color: var(--text);
+}
+#inspector .atlasItem:hover {
+  color: var(--primary);
+  background: var(--soft);
+}
+.atlasItem small {
+  font-size: 11px;
+  color: var(--secondary);
+  text-align: right;
+}
+.atlasGroup {
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.atlasGroup .atlasItem {
+  flex: 1;
+  min-width: 120px;
+  margin: 0;
+}
+.atlasLinks {
+  width: 100%;
+  display: flex;
+  gap: 5px;
+  padding-left: 40px;
+  flex-wrap: wrap;
+}
+.atlasLinks:empty {
+  display: none;
+}
+.atlasLinks .navChip {
+  color: var(--secondary);
+  font-size: 11px;
+  background: transparent;
+}
+#inspector .moduleTrail .navChip {
+  white-space: normal;
+  height: auto;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+}
+.gitArchitecture {
+  margin: 8px 0;
+}
+.gitArchitecture summary,
+.simulate summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-size: 12px;
+  padding: 7px 13px;
+}
+.simulate {
+  background: var(--side);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  min-width: 0;
+}
+.simulate summary {
+  line-height: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.simulate summary:hover {
+  background: var(--soft);
+}
+.simStatus {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-left: 12px;
+}
+.simSettings {
+  padding: 0 12px 8px;
+  overflow: auto;
+  max-height: min(34vh, 310px);
+}
+.simInputs,
+.simTools {
+  flex-wrap: wrap;
+  margin: 5px 0;
+}
+.simInputs label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.simInputs code {
+  font: 12px var(--mono);
+  color: var(--detail);
+  overflow-wrap: anywhere;
+}
+.simInputs input {
+  color: var(--secondary);
+  text-align: right;
+  background: var(--side);
+  padding: 3px 5px;
+  border: 1px solid var(--outline);
+  border-radius: 4px;
+  width: 65px;
+  font: 12px var(--mono);
+}
+.simInputs input[aria-invalid='true'] {
+  outline: 1px solid var(--warm);
+}
+.simSettings select {
+  height: 27px;
+  border-radius: 4px;
+  border: 1px solid var(--outline);
+  color: var(--text);
+  background: var(--side);
+  font: 12px var(--mono);
+  min-width: 72px;
+}
+#scenarioRoute {
+  max-width: 100%;
+  flex: 1;
+}
+.simSteps {
+  max-height: 134px;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.simStep {
+  min-height: 29px;
+  padding-right: 5px;
+  gap: 8px;
+  border-left: 2px solid transparent;
+}
+.simStep.simNow {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+.simJump {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  font: 12px var(--mono);
+  min-width: 0;
+  height: 29px;
+  display: flex;
+  align-items: center;
+}
+.simJump small {
+  color: var(--muted);
+  min-width: 34px;
+  flex: none;
+}
+.simJump code,
+.simDelta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.simDelta {
+  font: 12px var(--mono);
+  max-width: 52%;
+  color: var(--secondary);
+  padding-right: 6px;
+}
+.wiresWorld .flowBlock.simFocus {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.wireTools {
+  flex-wrap: wrap;
+}
+@container (max-width:450px) {
+  .simSettings {
+    max-height: 29vh;
+  }
+  .evidenceStep .navHitTop span {
+    display: none;
+  }
+  .atlasItem {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .simTools .navChip {
+    padding: 0 5px;
+  }
+}
+.simStorage input,
+.flowFilter {
+  background: var(--bg);
+  border-radius: 4px;
+  border: 1px solid var(--outline);
+  padding: 4px 6px;
+  min-width: 0;
+  width: 105px;
+  font-size: 12px;
+  color: var(--text);
+}
+.simSaved {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.simSaved > span {
+  display: flex;
+}
+.simSaved > span button:first-child {
+  color: var(--secondary);
+  max-width: 165px;
+}
+.simSaved > span button:last-child {
+  padding: 0 5px;
+}
+.flowFilter {
+  flex: 0 1 108px;
+  min-width: 65px;
+}
+.flowHits {
+  color: var(--primary);
+  font: 11px var(--mono);
+}
+.flowMini {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: min(24%, 130px);
+  height: min(38%, 140px);
+  cursor: crosshair;
+  background: var(--side);
+  border: 1px solid var(--outline);
+  border-radius: 5px;
+  opacity: 0.94;
+}
+.flowMini.closed {
+  display: none;
+}
+.mapWindow {
+  stroke: var(--primary);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  fill: var(--primary);
+  fill-opacity: 0.18;
+}
+.wiresWorld .flowBlock.flowMatch {
+  border: 2px solid var(--secondary);
+  opacity: 1;
+}
+.wiresWorld .flowBlock.flowChosen {
+  outline: 3px solid var(--secondary);
+  outline-offset: 3px;
+}
+#toggleMini {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+#toggleMini[aria-pressed='true'] {
+  color: var(--secondary);
+}
+.simulate[open] + .wiresStage .flowBlock.simFocus {
+  opacity: 1;
+}

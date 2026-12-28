@@ -160,6 +160,18 @@ fn run(args: &Value, stop: &AtomicBool) -> Result<Value> {
                 rows.len(),
             )
         }
+        Some("investigate") => {
+            let rows = args["candidates"].as_array().context("Missing evidence")?;
+            ensure!(
+                !rows.is_empty() && rows.len() <= 90,
+                "Invalid evidence length"
+            );
+            (
+                "Analyze only the supplied static evidence in Korean. Rows contain zero-based id, relation, code or data flow, file and line. Explain impact, conditions and gaps. Distinguish possible bindings from confirmed references. No runtime or deletion safety guarantees. Cite file and line in the answer and list up to five supporting row IDs in ids.",
+                json!(rows),
+                rows.len(),
+            )
+        }
         Some("explain") => {
             let text = args["snippet"]
                 .as_str()

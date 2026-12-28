@@ -1,7 +1,9 @@
+import { systemMap } from './atlas'
 import { make } from './insight'
 
 // Each view is a one-hop neighborhood. The trail keeps the route through larger graphs.
-export function architecture({ body, data, ctx, tools, chip, hint, result, section, list, enginePage }) {
+export function architecture(api) {
+  const { body, data, ctx, tools, chip, hint, result, section, list, enginePage } = api
   const { idx, model, project, file } = ctx
   const graph = new Map()
   const parent = (f) => f.slice(0, f.lastIndexOf('/') + 1)
@@ -76,7 +78,21 @@ export function architecture({ body, data, ctx, tools, chip, hint, result, secti
   search.onkeydown = (e) => {
     if (e.key === 'Enter') found.querySelector('button')?.click()
   }
-  body.replaceChildren(search, found, map)
+  const atlas = make('div')
+  const moduleView = make('div')
+  moduleView.append(search, found, map)
+  const view = (next) => {
+    moduleView.hidden = next
+    atlas.hidden = !next
+    if (next && !atlas.childElementCount) systemMap(api, atlas)
+    moduleBtn.setAttribute('aria-pressed', String(!next))
+    systemBtn.setAttribute('aria-pressed', String(next))
+  }
+  const moduleBtn = chip('모듈', () => view(false)),
+    systemBtn = chip('시스템 지도', () => view(true))
+  systemBtn.id = 'systemMap'
+  body.replaceChildren(tools(moduleBtn, systemBtn), moduleView, atlas)
+  view(false)
   function draw() {
     search.value = ''
     found.replaceChildren()

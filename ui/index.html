@@ -89,6 +89,13 @@
           <button id="architecture" title="모듈 의존성 (Ctrl+Alt+A)"><i data-i="layers"></i>구조도</button>
           <button id="engine" title="Unreal Engine (Ctrl+Alt+E)"><i data-i="cpu"></i>UE 소스</button>
         </nav>
+        <nav id="analysisActions" aria-label="심층 분석">
+          <button id="events" title="이벤트 연결 (Ctrl+Alt+T)"><i data-i="link"></i>이벤트</button>
+          <button id="investigate" title="호출 경로와 변경 영향 (Ctrl+Alt+I)">
+            <i data-i="branch"></i>영향 분석
+          </button>
+          <button id="compiler" title="컴파일러 진단 (Ctrl+Alt+D)"><i data-i="focus"></i>코드 검사</button>
+        </nav>
         <div id="editor"><span class="empty">왼쪽에서 편집할 파일을 선택하세요.</span></div>
         <div id="diskChange" hidden>
           디스크에서 파일이 바뀌었습니다. 편집 내용은 유지됩니다. <button id="reloadDisk">다시 열기</button>

@@ -561,6 +561,7 @@ export function workbench({ call, readEditor, notify, context, jump, render, cho
       const data = await call('blueprint', { file: body.file, text, line, column, name: m.name })
       if (ticket !== version) return
       flowDestroy = blueprint({
+        solution: model.path,
         canvas,
         text,
         data,

@@ -1143,19 +1143,28 @@ export function graph({
     openProject,
     bookmark: historyEntry,
     restore: (entry) => travel([entry], history),
-    async semantic(buffers) {
+    async semantic(buffers, detailed = false, rename = null) {
       const sites = idx.all.flatMap((c) =>
         c.methods
           .map((m) => m.impl || m)
           .filter((m) => m.file === file)
           .flatMap((m) => m.invocations || []),
       )
-      if (!sites.length) throw Error('No call sites in this file')
+      if (!sites.length && !detailed) throw Error('No call sites in this file')
       const before = idx
-      const matches = await call('semantic', { solution: model.path, file, sites, buffers })
+      const data = await call('semantic', {
+        solution: model.path,
+        file,
+        sites: rename ? [] : sites,
+        buffers,
+        rename,
+      })
+      const { matches } = data
       if (before !== idx) throw Error('Source changed. Retry.')
+      if (rename) return data
       for (const r of matches) semantics.set(siteId(file, r.site), r)
       rebuild()
+      if (detailed) return { ...data, total: sites.length }
       return matches.length + ' / ' + sites.length
     },
     async rescan(sln, i, buffers) {

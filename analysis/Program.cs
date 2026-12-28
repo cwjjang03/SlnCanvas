@@ -13,6 +13,18 @@ var sources = input["sources"]!.AsObject().ToDictionary(x => x.Key, x => (string
 var file = (string)input["file"]!;
 var sites = input["sites"]!.AsArray();
 var results = new List<object>();
+var diagnostics = new List<object>();
+var edits = new List<object>();
+var rename = input["rename"];
+var options=input["options"]!;
+var receivedDiagnostics=false;
+void Edit(string key, int line, int start, int end){
+    if(!sources.TryGetValue(key,out var src) || rename==null) return;
+    var lines=src.Split('\n');
+    if(line<0||line>=lines.Length||start<0||end>lines[line].Length||end<=start||
+        lines[line][start..end]!=(string)rename["name"]!) return;
+    edits.Add(new {file=key,line=line+1,start,end,preview=lines[line].Trim()});
+}
 try {
     if (input["clang"] is JsonNode executable)
         await Clang(executable.GetValue<string>());
@@ -30,7 +42,8 @@ try {
         };
         Roslyn();
     }
-    Console.Write(JsonSerializer.Serialize(results));
+    Console.Write(JsonSerializer.Serialize(new {matches=results,diagnostics,edits,origin=options["origin"],
+        flagCount=options["flags"]?.AsArray().Count??0, receivedDiagnostics}));
 } catch(Exception e) { Console.Error.Write(e.Message); Environment.ExitCode=1; }
 
 void Roslyn() {
@@ -41,6 +54,34 @@ void Roslyn() {
         .Select(p=>MetadataReference.CreateFromFile(p));
     var compilation = CSharpCompilation.Create("Inspection", trees, refs);
     var model = compilation.GetSemanticModel(target);
+    receivedDiagnostics=true;
+    foreach(var d in model.GetDiagnostics().Where(d=>d.Severity>=DiagnosticSeverity.Warning).Take(120)){
+        var at=d.Location.GetLineSpan().StartLinePosition;
+        diagnostics.Add(new {file,line=at.Line+1,column=at.Character,severity=d.Severity==DiagnosticSeverity.Error?"error":"warning",message=d.Id+" "+d.GetMessage()});
+    }
+    if(rename!=null){
+        var text=target.GetText();
+        var pos=text.Lines[(int)rename["line"]!-1].Start+(int)rename["utf16"]!;
+        var token=target.GetRoot().FindToken(pos);
+        ISymbol? Symbol(SemanticModel sm,SyntaxToken t){
+            if(t.Parent is not SyntaxNode node)return null;
+            var sym=sm.GetDeclaredSymbol(node)??sm.GetSymbolInfo(node).Symbol;
+            if(sym is IMethodSymbol {MethodKind:MethodKind.Constructor} ctor)return ctor.ContainingType;
+            return sym?.OriginalDefinition;
+        }
+        var original=Symbol(model,token);
+        if(original==null||!original.Locations.Any(l=>l.IsInSource))throw new InvalidOperationException("No unambiguous declaration in this solution.");
+        if(!SyntaxFacts.IsValidIdentifier((string)rename["newName"]!))throw new InvalidOperationException("Invalid C# identifier");
+        if(model.LookupSymbols(pos,name:(string)rename["newName"]!).Any())throw new InvalidOperationException("Name already in scope.");
+        foreach(var tree in trees.Where(t=>sources.ContainsKey(t.FilePath))){
+            var sm=compilation.GetSemanticModel(tree);
+            foreach(var t in tree.GetRoot().DescendantTokens().Where(t=>t.IsKind(SyntaxKind.IdentifierToken)&&t.Text==token.Text)){
+                if(!SymbolEqualityComparer.Default.Equals(Symbol(sm,t),original))continue;
+                var at=t.GetLocation().GetLineSpan().StartLinePosition;
+                Edit(tree.FilePath,at.Line,at.Character,at.Character+t.Text.Length);
+            }
+        }
+    }
     foreach(var site in sites) {
         int row=(int)site!["line"]!-1, column=(int)site["utf16"]!;
         if(row<0||row>=target.GetText().Lines.Count) continue;
@@ -55,7 +96,7 @@ void Roslyn() {
     }
 }
 async Task Clang(string exe) {
-    // Synthetic tree, no compilation database, project flags or .clangd settings.
+    // Analyze a disposable source tree with an allowlisted compilation database.
     var root=Path.GetFullPath(".")+Path.DirectorySeparatorChar;
     var paths=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
     foreach(var (key,text) in sources) {
@@ -66,6 +107,19 @@ async Task Clang(string exe) {
         await File.WriteAllTextAsync(path,text);
     }
     var uri=new Uri(Path.GetFullPath(file)).AbsoluteUri;
+    var args=new List<string>{"clang++","-fsyntax-only","-fms-extensions","-I",root};
+    var projectRoot=Path.GetFullPath((string)options["root"]!)+Path.DirectorySeparatorChar;
+    var flags=options["flags"]!.AsArray().Select(v=>(string)v!).ToArray();
+    for(int i=0;i<flags.Length;i++){
+        if(flags[i]=="-I"&&i+1<flags.Length&&flags[i+1].StartsWith(projectRoot,StringComparison.OrdinalIgnoreCase)){
+            var local=Path.Combine(root,flags[i+1][projectRoot.Length..]);
+            if(Directory.Exists(local)){args.Add("-I");args.Add(local);}
+        }
+        args.Add(flags[i]);
+    }
+    args.Add(Path.GetFullPath(file));
+    var db=new[]{new {directory=root,file=Path.GetFullPath(file),arguments=args}};
+    await File.WriteAllTextAsync("compile_commands.json",JsonSerializer.Serialize(db));
     using var proc=Process.Start(new ProcessStartInfo(exe,"--background-index=false --enable-config=false --clang-tidy=false --log=error -j=2"){
         RedirectStandardOutput=true, RedirectStandardInput=true, RedirectStandardError=true, UseShellExecute=false, CreateNoWindow=true
     })!;
@@ -94,7 +148,20 @@ async Task Clang(string exe) {
             var data=new byte[length];
             await output.ReadExactlyAsync(data,token);
             var reply=JsonNode.Parse(data)!;
-            if(reply["id"]?.ToString()==id.ToString())return reply["result"];
+            if((string?)reply["method"]=="textDocument/publishDiagnostics"&&reply["params"] is JsonNode info
+                &&new Uri((string)info["uri"]!).LocalPath.Equals(Path.GetFullPath(file),StringComparison.OrdinalIgnoreCase)){
+                receivedDiagnostics=true;
+                diagnostics.Clear();
+                foreach(var d in info["diagnostics"]!.AsArray().Take(120)){
+                    var pos=d!["range"]!["start"]!;
+                    diagnostics.Add(new {file,line=(int)pos["line"]!+1,column=(int)pos["character"]!,
+                        severity=(int?)d["severity"]==1?"error":"warning",message=(string)d["message"]!});
+                }
+            }
+            if(reply["id"]?.ToString()==id.ToString()){
+                if(reply["error"]!=null && rename!=null)throw new InvalidOperationException(reply["error"]!["message"]!.ToString());
+                return reply["result"];
+            }
         }
     }
     try {
@@ -103,6 +170,23 @@ async Task Clang(string exe) {
         await Send(new {jsonrpc="2.0",method="initialized",@params=new {}});
         await Send(new {jsonrpc="2.0",method="textDocument/didOpen",@params=new {textDocument=new {uri,languageId="cpp",version=1,text=sources[file]}}});
         int id=1;
+        await Send(new {jsonrpc="2.0",id=++id,method="textDocument/documentSymbol",@params=new {textDocument=new {uri}}});
+        await Reply(id);
+        if(rename!=null){
+            var position=new {line=(int)rename["line"]!-1, character=(int)rename["utf16"]!};
+            await Send(new {jsonrpc="2.0",id=++id,method="textDocument/rename",@params=new {textDocument=new {uri},position,newName=(string)rename["newName"]!}});
+            var workspace=await Reply(id);
+            if(workspace?["changes"] is JsonObject changes){
+                foreach(var pair in changes){
+                    if(!paths.TryGetValue(new Uri(pair.Key).LocalPath,out var key))continue;
+                    foreach(var edit in pair.Value!.AsArray()){
+                        var r=edit!["range"]!;
+                        if((int)r["start"]!["line"]! != (int)r["end"]!["line"]!)continue;
+                        Edit(key,(int)r["start"]!["line"]!,(int)r["start"]!["character"]!,(int)r["end"]!["character"]!);
+                    }
+                }
+            }
+        }
         foreach(var site in sites){
             var position=new {line=(int)site!["line"]!-1,character=(int)site["utf16"]!};
             await Send(new {jsonrpc="2.0",id=++id,method="textDocument/definition",@params=new {textDocument=new {uri},position}});
@@ -110,6 +194,10 @@ async Task Clang(string exe) {
             var loc=locations[0]!;
             if(paths.TryGetValue(new Uri((string)loc["uri"]!).LocalPath,out var key))
                 results.Add(new {site,file=key,line=(int)loc["range"]!["start"]!["line"]!+1,name=(string)site["name"]!});
+        }
+        if(!receivedDiagnostics){
+            limit.CancelAfter(TimeSpan.FromSeconds(2));
+            try {await Reply(-1);} catch(OperationCanceledException) {}
         }
     } finally { if(!proc.HasExited)proc.Kill(true); }
 }

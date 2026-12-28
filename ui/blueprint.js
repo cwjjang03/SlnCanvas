@@ -1,3 +1,4 @@
+import { scenarios } from './scenarios'
 import ELK from 'elkjs/lib/elk-api'
 import { make, action, btn, pick, role, variables, tagTarget } from './insight'
 import { icon } from './icons'
@@ -146,6 +147,7 @@ function exportFlow(nodes, ids, edges, variable, horizontal) {
   return lines.join('\n') + '\n'
 }
 export function blueprint({
+  solution,
   canvas,
   text,
   data,
@@ -243,6 +245,7 @@ export function blueprint({
     '전체 경로',
     () => {
       choices.clear()
+      simulation.changed()
       light()
     },
     'resetPath',
@@ -268,6 +271,7 @@ export function blueprint({
       if (!opt) return
       choices.clear()
       for (const [id, index] of opt.choices) choices.set(id, index)
+      simulation.changed()
       light()
     },
   )
@@ -291,9 +295,105 @@ export function blueprint({
   plus.title = '확대'
   fitBtn.title = '전체 맞춤'
   zoomBar.append(minus, pct, plus, fitBtn)
-  foot.append(hint, make('span', 'grow'), zoomBar)
-  canvas.replaceChildren(toolbar, stage, foot)
+  const mini = svg('svg', { class: 'flowMini', 'aria-label': '미니맵' })
+  const windowRect = svg('rect', { class: 'mapWindow' })
+  const miniToggle = btn(
+    'layers',
+    '',
+    () => {
+      const hidden = mini.classList.toggle('closed')
+      miniToggle.setAttribute('aria-pressed', String(!hidden))
+    },
+    'icon',
+  )
+  mini.classList.add('closed')
+  miniToggle.id = 'toggleMini'
+  miniToggle.title = '미니맵'
+  stage.append(mini)
+  mini.onpointerdown = (e) => {
+    e.stopPropagation()
+    if (!layout) return
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(mini.getScreenCTM().inverse())
+    left = stage.clientWidth / 2 - pt.x * scale
+    top = stage.clientHeight / 2 - pt.y * scale
+    initial = false
+    transform()
+  }
+  function center(id, force = false) {
+    const node = layout?.children.find((n) => n.id === String(id))
+    if (!node) return
+    if (
+      !force &&
+      node.x * scale + left >= 0 &&
+      node.y * scale + top >= 0 &&
+      (node.x + node.width) * scale + left <= stage.clientWidth &&
+      (node.y + node.height) * scale + top <= stage.clientHeight
+    )
+      return
+    left = stage.clientWidth / 2 - (node.x + node.width / 2) * scale
+    top = stage.clientHeight / 2 - (node.y + node.height / 2) * scale
+    initial = false
+    transform()
+  }
+  const filter = make('input', 'flowFilter')
+  filter.placeholder = '그래프 검색'
+  const count = make('span', 'flowHits')
+  let found = [],
+    activeHit = 0
+  function mark() {
+    const q = filter.value.trim().toLowerCase()
+    found = ids.filter((i) => q && nodes[i].label.toLowerCase().includes(q))
+    activeHit = Math.max(0, Math.min(found.length - 1, activeHit))
+    for (const b of world.querySelectorAll('[data-block]')) {
+      b.classList.toggle('flowMatch', found.includes(+b.dataset.block))
+      b.classList.toggle('flowChosen', found[activeHit] === +b.dataset.block)
+    }
+    count.textContent = q ? (found.length ? activeHit + 1 : 0) + '/' + found.length : ''
+    if (found.length) center(found[activeHit], true)
+  }
+  filter.oninput = () => {
+    activeHit = 0
+    mark()
+  }
+  filter.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      filter.value = ''
+      mark()
+    }
+    if (e.key === 'Enter' && found.length) {
+      e.preventDefault()
+      if (e.ctrlKey) {
+        const n = nodes[found[activeHit]]
+        return go({ ...n, file: body.file })
+      }
+      activeHit = (activeHit + (e.shiftKey ? -1 : 1) + found.length) % found.length
+      mark()
+    }
+  }
+  filter.title = 'Enter / Shift+Enter · Ctrl+Enter 코드 이동'
+  foot.append(filter, count, hint, make('span', 'grow'), miniToggle, zoomBar)
+  const simulation = scenarios({
+    solution,
+    center,
+    nodes,
+    start,
+    body,
+    go,
+    world,
+    light,
+    choices,
+    routes,
+    partial: data.partial,
+  })
+  canvas.replaceChildren(toolbar, simulation.box, stage, foot)
   function transform() {
+    for (const [k, v] of Object.entries({
+      x: -left / scale,
+      y: -top / scale,
+      width: stage.clientWidth / scale,
+      height: stage.clientHeight / scale,
+    }))
+      windowRect.setAttribute(k, v)
     world.style.transform = 'translate(' + left + 'px,' + top + 'px) scale(' + scale + ')'
     pct.textContent = Math.round(scale * 100) + '%'
   }
@@ -361,6 +461,7 @@ export function blueprint({
       link.classList.toggle('pathLit', active && choices.size > 0)
       if (link.tagName === 'BUTTON') link.setAttribute('aria-pressed', String(choices.get(id) === index))
     }
+    simulation.paint()
     reset.disabled = choices.size === 0
     const chosen = options.findIndex(
       (o) => o.choices.length === choices.size && o.choices.every(([id, i]) => choices.get(id) === i),
@@ -381,6 +482,13 @@ export function blueprint({
   function renderLayout(placed, edges) {
     if (selectedData && edges.every((e) => !e.variable)) notify('이 변수와 연결되는 실행 문장이 없습니다.')
     layout = placed
+    mini.setAttribute('viewBox', '0 0 ' + placed.width + ' ' + placed.height)
+    mini.replaceChildren(
+      ...placed.children.map(({ x, y, width, height }) =>
+        svg('rect', { x, y, width, height, rx: 6, fill: 'var(--detail)' }),
+      ),
+      windowRect,
+    )
     download.dataset.mmd = exportFlow(nodes, ids, edges, selectedData, horizontal)
     download.disabled = false
     const layer = svg('svg', { class: 'wireLines', width: placed.width, height: placed.height })
@@ -426,6 +534,7 @@ export function blueprint({
               else choices.set(edge.id, edge.slot)
               const reached = reachable(nodes, start, choices)
               for (const key of choices.keys()) if (!reached.has(key)) choices.delete(key)
+              simulation.changed()
               light()
             })
         if (!edge.variable) {
@@ -509,6 +618,7 @@ export function blueprint({
       }
     }
     fit()
+    mark()
     light()
     highlight()
   }
